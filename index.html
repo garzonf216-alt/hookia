@@ -26,7 +26,8 @@
   "priceRange": "$49 - $600 USD",
   "makesOffer": [
     {"@type": "Offer", "name": "Video de prueba", "price": "49", "priceCurrency": "USD"},
-    {"@type": "Offer", "name": "Paquete de lanzamiento", "price": "149", "priceCurrency": "USD"},
+    {"@type": "Offer", "name": "Starter: 5 videos", "price": "149", "priceCurrency": "USD"},
+    {"@type": "Offer", "name": "Growth: 10 videos", "price": "279", "priceCurrency": "USD"},
     {"@type": "Offer", "name": "Plan mensual", "price": "600", "priceCurrency": "USD"}
   ]
 }
@@ -164,7 +165,16 @@ nav .btn{padding:11px 18px;font-size:14px;border-radius:12px}
 .cmp .h>div:last-child{color:var(--lime)}
 .x{color:#ff5c5c;margin-right:8px}.ok{color:var(--lime);margin-right:8px}
 /* pricing */
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px;align-items:stretch}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px;align-items:stretch}
+.plans .plan{padding:30px 24px}
+.badge.alt{background:#1e1e1e;color:var(--lime);border:1px solid rgba(198,255,0,.35)}
+.addons{margin-top:40px;border:1px solid var(--line);border-radius:24px;background:var(--ink2);padding:28px 30px}
+.addons h3{font-size:20px;margin-bottom:16px}
+.addon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.addon-grid div{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:14px}
+.addon-grid b{color:var(--lime);font-family:var(--head);font-size:17px;white-space:nowrap}
+.addon-grid small{color:var(--gray);font-size:12px;font-family:Inter,sans-serif}
+@media (max-width:1150px) and (min-width:981px){.plans{grid-template-columns:repeat(2,1fr)}}
 .plan{border-radius:26px;border:1px solid var(--line);background:var(--card);padding:34px;display:flex;flex-direction:column;position:relative}
 .plan.star{background:linear-gradient(180deg,#151a05,#0d0d0d 60%);border:1px solid rgba(198,255,0,.5);box-shadow:0 30px 90px -30px rgba(198,255,0,.35);transform:translateY(-12px)}
 .badge{position:absolute;top:-13px;left:34px;background:var(--lime);color:#0B0B0B;font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px}
@@ -350,12 +360,19 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <ul><li>1 video con 3 ganchos</li><li>Guion, voz y subtítulos</li><li>Entrega en 48 horas</li></ul>
     <a class="btn ghost wa" href="#">Pedir prueba</a>
    </div>
-   <div class="plan star rv">
-    <span class="badge">Lanzamiento · solo 10 cupos</span>
-    <h3>Paquete de lanzamiento</h3><p class="desc">Todo lo que necesitas para probar en serio.</p>
+   <div class="plan rv">
+    <span class="badge alt">Lanzamiento · 10 cupos</span>
+    <h3>Starter</h3><p class="desc">Para empezar a pautar con varios anuncios.</p>
     <div class="price">$149 <small>USD</small></div>
-    <ul><li>5 videos × 3 ganchos = <b style="color:#fff">15 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>4 formatos por video, incluido horizontal</li><li>Entrega en 72 h</li><li><b style="color:#fff">3 rondas de cambios</b></li></ul>
-    <a class="btn wa" href="#">Quiero el paquete <span class="arr">→</span></a>
+    <ul><li>5 videos × 3 ganchos = <b style="color:#fff">15 anuncios</b></li><li>Guion, voz, subtítulos y música</li><li>4 formatos por video, incluido horizontal</li><li>Entrega en 72 h</li><li>3 rondas de cambios</li></ul>
+    <a class="btn ghost wa" href="#">Quiero Starter</a>
+   </div>
+   <div class="plan star rv">
+    <span class="badge">Más popular</span>
+    <h3>Growth</h3><p class="desc">Para probar en serio y encontrar tu ganador.</p>
+    <div class="price">$279 <small>USD</small></div>
+    <ul><li>10 videos × 3 ganchos = <b style="color:#fff">30 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>4 formatos por video, incluido horizontal</li><li>Entrega en 72 h</li><li><b style="color:#fff">3 rondas de cambios</b></li></ul>
+    <a class="btn wa" href="#">Quiero Growth <span class="arr">→</span></a>
    </div>
    <div class="plan rv">
     <h3>Mensual</h3><p class="desc">Creativos nuevos cada semana.</p>
@@ -364,7 +381,16 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <a class="btn ghost wa" href="#">Hablemos</a>
    </div>
   </div>
-  <p class="extra rv">¿Necesitas a dónde llevar a tus clientes? También hacemos <a class="wa" href="#">landing pages</a>.</p>
+  <div class="addons rv">
+   <h3>Extras</h3>
+   <div class="addon-grid">
+    <div><span>Entrega urgente en 48 h</span><b>+50%</b></div>
+    <div><span>Video adicional con 3 ganchos</span><b>$30</b></div>
+    <div><span>Versión en inglés</span><b>+$15 <small>por video</small></b></div>
+    <div><span>Ronda de cambios extra</span><b>$15</b></div>
+    <div><span>Landing page para tu anuncio</span><b>desde $150</b></div>
+   </div>
+  </div>
  </div>
 </section>
 
