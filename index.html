@@ -358,27 +358,27 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <h3>Video de prueba</h3><p class="desc">Para conocernos sin riesgo.</p>
     <div class="price">$49 <small>USD</small></div>
     <ul><li>1 video con 3 ganchos</li><li>Guion, voz, subtítulos y música</li><li>Entrega en 48 horas</li></ul>
-    <a class="btn ghost wa" href="#">Pedir prueba</a>
+    <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el video de prueba de $49">Pedir prueba</a>
    </div>
    <div class="plan rv">
     <span class="badge alt">Lanzamiento · 10 cupos</span>
     <h3>Starter</h3><p class="desc">Para empezar a pautar con varios anuncios.</p>
     <div class="price">$149 <small>USD</small></div>
     <ul><li>5 videos × 3 ganchos = <b style="color:#fff">15 anuncios</b></li><li>Guion, voz, subtítulos y música</li><li>Vertical u horizontal, a elección por video</li><li>Entrega en 72 h</li><li>3 rondas de cambios</li></ul>
-    <a class="btn ghost wa" href="#">Quiero Starter</a>
+    <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Starter de $149 (5 videos)">Quiero Starter</a>
    </div>
    <div class="plan star rv">
     <span class="badge">Más popular</span>
     <h3>Growth</h3><p class="desc">Para probar en serio y encontrar tu ganador.</p>
     <div class="price">$279 <small>USD</small></div>
     <ul><li>10 videos × 3 ganchos = <b style="color:#fff">30 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>Vertical u horizontal, a elección por video</li><li>Entrega en 72 h</li><li><b style="color:#fff">3 rondas de cambios</b></li></ul>
-    <a class="btn wa" href="#">Quiero Growth <span class="arr">→</span></a>
+    <a class="btn wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Growth de $279 (10 videos)">Quiero Growth <span class="arr">→</span></a>
    </div>
    <div class="plan rv">
     <h3>Mensual</h3><p class="desc">Creativos nuevos cada semana.</p>
     <div class="price">$600 <small>USD/mes</small></div>
     <ul><li>20 videos al mes (60 anuncios)</li><li>Nuevos ganchos cada semana</li><li>Guion, voz, subtítulos y música</li><li>Evita la fatiga de anuncios</li><li>Prioridad en entregas</li></ul>
-    <a class="btn ghost wa" href="#">Hablemos</a>
+    <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el plan Mensual de $600 (20 videos al mes)">Hablemos</a>
    </div>
   </div>
   <div class="addons rv">
@@ -405,6 +405,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
    <details><summary>¿Los anuncios con IA están permitidos en Meta y TikTok?</summary><p>Sí. Las dos plataformas los permiten si se marcan como contenido generado con IA, algo que se hace con un interruptor al subir el anuncio. Te explicamos cómo hacerlo en cada entrega.</p></details>
    <details><summary>¿Qué necesito enviarles?</summary><p>Fotos o video de tu producto, el link de tu tienda o tus redes, y una frase sobre a quién le vendes. Si ya tienes anuncios, mejor.</p></details>
    <details><summary>¿Puedo hacer mis propios guiones?</summary><p>Sí. Envíanos tus guiones y los producimos tal cual, o los ajustamos para que funcionen mejor como anuncio. Si no tienes, nosotros los escribimos.</p></details>
+   <details><summary>¿Puedo elegir el estilo de mis videos?</summary><p>Sí. Eliges el estilo de cada video: UGC tradicional (una persona hablándole a la cámara), testimonio, voz en off con tu producto, educativo, problema y solución, animado o demostración. Puedes mezclarlos en un mismo paquete para ver cuál vende más, y si no sabes cuál usar, te recomendamos uno.</p></details>
    <details><summary>¿Qué incluye la edición de mis videos?</summary><p>Todo lo que tu anuncio necesite: subtítulos, música, efectos de sonido, transiciones, textos en pantalla y tu logo. Lo ajustamos al estilo de tu negocio.</p></details>
    <details><summary>¿Puedo hacer videos de más de un producto por paquete?</summary><p>Sí. Puedes repartir los videos de tu paquete entre varios productos de tu marca, por ejemplo 3 de un producto y 2 de otro.</p></details>
    <details><summary>¿Qué es un gancho?</summary><p>Son los primeros 2 o 3 segundos del video, lo que hace que alguien deje de deslizar. Cada video te llega en 3 versiones con inicios distintos.</p></details>
@@ -443,7 +444,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
 const WHATSAPP = "573000000000";
 const MSG = "Hola Hook.ia, quiero información sobre los anuncios con IA";
 document.querySelectorAll("a.wa").forEach(a => {
-  a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(MSG)}`;
+  a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.msg || MSG)}`;
   a.target = "_blank"; a.rel = "noopener";
 });
 document.getElementById("y").textContent = new Date().getFullYear();
