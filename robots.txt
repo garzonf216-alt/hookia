@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://garzonf216-alt.github.io/hookia/sitemap.xml
+Sitemap: https://hookia.co/sitemap.xml
