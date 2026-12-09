@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook.ia Studio</title>
+<meta name="theme-color" content="#0B0B0B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Mismo sistema que hookia.co (web/index.html) */
+:root{--lime:#C6FF00;--lime-d:#9fcc00;--ink:#070707;--ink2:#0E0E0E;--violet:#7B2FFF;--gray:#8d8d8d;--text:#e9e9e9;--card:#111;--line:rgba(255,255,255,.08);--head:'Space Grotesk',Inter,sans-serif;--rojo:#ff5c5c;--naranja:#ffa63d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,'Helvetica Neue',Arial,sans-serif;background:var(--ink);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+header{position:sticky;top:0;z-index:6;max-width:1180px;margin:14px auto 0;display:flex;align-items:center;gap:12px;height:62px;padding:0 10px 0 18px;border-radius:18px;background:rgba(14,14,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:700;font-size:23px;color:#fff;letter-spacing:-.04em;text-decoration:none}
+.logo img{width:32px;height:32px}
+main{max-width:1180px;margin:0 auto;padding:28px 24px}
+h1,h2,h3{font-family:var(--head);color:#fff;letter-spacing:-.035em;line-height:1.1;font-weight:700}
+h1{font-size:clamp(34px,5vw,52px);margin:10px 0 24px;text-align:center}
+h2{font-size:26px;margin:6px 0 16px}
+.card{background:linear-gradient(180deg,#121212,#0c0c0c);border:1px solid var(--line);border-radius:24px;padding:22px;margin-bottom:14px;transition:border-color .3s}
+.cab{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--lime);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cab:before{content:"";width:18px;height:2px;background:var(--lime)}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+label{display:block;font-size:13px;color:var(--gray);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:var(--ink2);color:var(--text);font:inherit}
+textarea{min-height:90px;resize:vertical}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:0;background:var(--lime);color:#0B0B0B;cursor:pointer;font:inherit;font-weight:700;font-size:14px;text-decoration:none;transition:transform .2s,box-shadow .2s}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px -10px rgba(198,255,0,.55)}
+.sec{background:rgba(255,255,255,.04)!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important}
+.vio{background:var(--lime)!important;color:#0B0B0B!important}
+:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.kpis a,.kpis div{color:inherit;text-decoration:none}
+.kpis b{display:block;font-family:var(--head);font-size:44px;color:#fff;letter-spacing:-.04em;line-height:1;margin-top:12px}
+.orden{display:block;color:inherit;text-decoration:none}.orden:hover,.kpis a:hover{border-color:rgba(198,255,0,.5)}
+.orden b{font-family:var(--head);font-size:18px;color:#fff}
+.barra{height:3px;border-radius:3px;background:#222;margin-top:12px;overflow:hidden}.barra i{display:block;height:100%}
+.ok{color:var(--lime)!important}.hoy{color:var(--naranja)}.mal{color:var(--rojo)}
+.b-ok{background:var(--lime)}.b-hoy{background:var(--naranja)}.b-mal{background:var(--rojo)}
+.tag{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#cfcfcf;white-space:nowrap}
+.t-En-producción{color:#fff;border-color:var(--violet)}
+.t-Entregado{background:#1e1e1e;color:var(--lime);border-color:rgba(198,255,0,.35)}
+.t-Corrección{color:var(--rojo);border-color:rgba(255,92,92,.4)}
+.t-Aprobado{background:var(--lime);color:#0B0B0B;border-color:var(--lime);font-weight:700}
+.meta{color:var(--gray);font-size:13px}
+.aviso{background:linear-gradient(180deg,#151a05,#0d0d0d 70%);border-color:rgba(198,255,0,.5)}
+.tel{width:240px;aspect-ratio:9/19;border-radius:36px;padding:8px;background:#1a1a1a;border:1px solid #2c2c2c;box-shadow:0 40px 80px -20px rgba(0,0,0,.8);margin:14px auto;overflow:hidden}
+.tel.h{width:100%;max-width:460px;aspect-ratio:16/9;border-radius:16px}
+.tel iframe,.tel video{width:100%;height:100%;border:0;display:block;object-fit:cover;border-radius:28px;background:#000}
+.tel.h iframe,.tel.h video{border-radius:10px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.dos{grid-template-columns:1fr}}
+.guion{white-space:pre-wrap;background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:60px;color:#bdbdbd}
+.hist{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--ink2)}
+nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;padding:8px;border-radius:18px;background:rgba(14,14,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);z-index:5;max-width:calc(100% - 20px);overflow-x:auto}
+nav a{position:relative;padding:10px 14px;border-radius:12px;color:#bbb;text-decoration:none;font-size:14px;white-space:nowrap}
+nav a:hover{color:#fff}
+nav a.on{background:var(--lime);color:#0B0B0B;font-weight:700}
+.badge{position:absolute;top:-2px;right:-2px;background:var(--violet);color:#fff;font-size:11px;border-radius:99px;padding:0 6px;font-weight:700}
+.chat{display:grid;grid-template-columns:320px 1fr;gap:14px;min-height:60vh}@media(max-width:800px){.chat{grid-template-columns:1fr}}
+.item{display:block;padding:12px;border-radius:14px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.item b{color:#fff}
+.item.on,.item:hover{background:rgba(255,255,255,.04)}.item.on{box-shadow:inset 3px 0 0 var(--lime)}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px}
+.msg{max-width:75%;padding:9px 13px;border-radius:14px;background:#1a1a1a;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.yo{align-self:flex-end;background:var(--lime);color:#0B0B0B;border-color:var(--lime)}
+.msg small{display:block;font-size:11px;opacity:.65}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.roles button{display:block;padding:28px;text-align:left;background:linear-gradient(180deg,#121212,#0c0c0c);color:#fff;border:1px solid var(--line);border-radius:24px;font-family:var(--head);font-size:22px}
+.roles button:hover{border-color:rgba(198,255,0,.5);box-shadow:none}
+.roles small{display:block;color:var(--gray);font:400 14px/1.5 Inter,sans-serif;margin-top:6px}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--gray);font-weight:600}
+.vacio{color:var(--gray);text-align:center;padding:30px}
+a{color:var(--lime)}
+summary{cursor:pointer;font-family:var(--head);color:#fff}
+.toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:9;background:var(--lime);color:#0B0B0B;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 14px 40px -10px rgba(198,255,0,.55);max-width:90%}
+#instalar{display:none;margin-left:auto}
+</style>
+</head>
+<body>
+<header><a class="logo" href="#/inicio"><img src="icono.svg" alt="">Hook.ia</a><span class="meta">Studio</span><button id="instalar" class="sec">Instalar app</button></header>
+<main id="app"><div class="vacio">Cargando…</div></main>
+<nav id="nav" hidden></nav>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:149},Growth:{videos:10,precio:279},Mensual:{videos:20,precio:600}};
+const RONDAS = 3, HOOKS = 3;
+const ROL = {admin: 'Admin', editor: 'Editor', cliente: 'Cliente'};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb, yo = null, db = {pedidos: [], perfiles: {}, visto: {}};
+
+// ---------- datos (Supabase filtra por usuario: cada uno recibe solo lo suyo) ----------
+async function cargarTodo() {
+  const [a, b, c] = await Promise.all([
+    sb.from('pedidos').select('*, videos(*), mensajes(*)').order('creado', {ascending: false}),
+    sb.from('perfiles').select('id, nombre, email, rol, creado'),
+    sb.from('visto').select('pedido_id, fecha')]);
+  const err = a.error || b.error || c.error; if (err) return avisar(err.message);
+  db.perfiles = Object.fromEntries(b.data.map(u => [u.id, u]));
+  db.visto = Object.fromEntries(c.data.map(v => [v.pedido_id, v.fecha]));
+  db.pedidos = a.data.map(p => ({...p, videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
+  pintar();
+}
+const avisar = msg => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 4500); };
+const ok = r => { if (r.error) { avisar(r.error.message); return false; } return true; };
+const pedido = id => db.pedidos.find(p => p.id === +id);
+const vid = id => db.pedidos.flatMap(p => p.videos).find(v => v.id === +id);
+const nombre = id => db.perfiles[id]?.nombre || 'Hook.ia';
+const editores = () => Object.values(db.perfiles).filter(u => u.rol === 'editor');
+const titulo = p => yo.rol === 'cliente' ? p.producto : nombre(p.cliente_id);
+
+const estado = p => {
+  const v = p.videos;
+  if (!p.editor_id) return 'Nuevo';
+  if (v.some(x => x.estado === 'corrección')) return 'Corrección';
+  if (v.every(x => x.estado === 'aprobado')) return 'Aprobado';
+  if (v.every(x => x.estado !== 'pendiente')) return 'Entregado';
+  return 'En producción';
+};
+const tag = e => `<span class="tag t-${esc(e).replace(/ /g, '-')}">${esc(e)}</span>`;
+const sinLeer = p => p.mensajes.filter(m => m.autor_id !== yo.id && (!db.visto[p.id] || new Date(m.creado) > new Date(db.visto[p.id]))).length;
+const plazo = p => {
+  if (['Entregado', 'Aprobado'].includes(estado(p))) return ['ok', 'Entregado'];
+  const d = Math.round((new Date(p.entrega + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
+  return d < 0 ? ['mal', `⚠ Vencido hace ${-d} día(s)`] : d === 0 ? ['hoy', 'Vence hoy'] : ['ok', `Faltan ${d} día(s)`];
+};
+const pendientes = () => db.pedidos.flatMap(p => p.videos.filter(v => v.estado === 'corrección').map(v => ({p, v})));
+const preview = (url, formato) => {
+  const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+  const cls = formato.includes('16:9') ? 'tel h' : 'tel';
+  if (m) return `<div class="${cls}"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" title="Video"></iframe></div>`;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return `<div class="${cls}"><video src="${esc(url)}" controls playsinline></video></div>`;
+  return '';
+};
+
+// ---------- páginas ----------
+const P = {};
+
+P.inicio = () => {
+  const act = db.pedidos.filter(p => estado(p) !== 'Aprobado');
+  return `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1>
+  ${yo.rol !== 'cliente' ? `<div class="card aviso"><div class="cab">Recordatorio de hoy</div><b>Siempre hay que contestarle al cliente</b>: no debe pasar más de 1 día sin respuesta (salvo fin de semana).</div>` : ''}
+  <div class="kpis">
+    <a class="card" href="#/ordenes"><span class="cab">Órdenes activas</span><b>${act.length}</b></a>
+    <a class="card" href="#/chats"><span class="cab">Chats sin leer</span><b>${db.pedidos.filter(p => sinLeer(p) > 0).length}</b></a>
+    <a class="card" href="#/correcciones"><span class="cab">Correcciones</span><b>${pendientes().length}</b></a>
+  </div>
+  <div class="fila"><h2>Órdenes en curso</h2><span class="sp"></span>${yo.rol === 'cliente' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>
+  ${tarjetas(act)}`;
+};
+
+P.ordenes = () => `<div class="fila"><h2>Todas las órdenes</h2><span class="sp"></span>${yo.rol === 'cliente' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>${tarjetas(db.pedidos)}`;
+
+const tarjetas = lista => lista.length ? `<div class="grid">${lista.map(p => {
+  const [c, txt] = plazo(p), hechos = p.videos.filter(v => v.estado !== 'pendiente').length;
+  return `<a class="card orden" href="#/orden/${p.id}">
+    <div class="fila"><b>${esc(titulo(p))}</b><span class="sp"></span>${tag(estado(p))}<span class="meta">${p.videos.length} vid</span></div>
+    <div class="fila meta"><span>${esc(yo.rol === 'cliente' ? 'Plan ' + p.plan : p.producto)}</span><span class="sp"></span><span class="${c}">${txt}</span></div>
+    <div class="barra"><i class="b-${c}" style="width:${Math.max(4, hechos / Math.max(1, p.videos.length) * 100)}%"></i></div></a>`;
+}).join('')}</div>` : '<div class="vacio">No hay órdenes todavía.</div>';
+
+P.orden = id => {
+  const p = pedido(id); if (!p) return '<div class="vacio">Orden no encontrada.</div>';
+  const admin = yo.rol === 'admin';
+  return `<div class="fila"><h2 style="margin:0">${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</h2>${tag(estado(p))}</div>
+  <p class="meta">#${p.id} · Plan ${esc(p.plan)} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega <span class="${plazo(p)[0]}">${esc(p.entrega)}</span> · Editor: ${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</p>
+  <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a></div>
+  ${admin ? `<div class="card"><div class="cab">Gestión</div><div class="dos">
+    <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+    <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
+    <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${PLANES[p.plan].precio})</label></div>` : ''}
+  <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
+  ${p.videos.map(v => video(p, v)).join('')}`;
+};
+
+const video = (p, v) => {
+  const key = `data-v="${v.id}"`, rol = yo.rol;
+  const guion = rol === 'admin'
+    ? `<div class="dos"><div><label>Diálogo (lo que se dice)</label><textarea data-campo="dialogo" ${key}>${esc(v.dialogo)}</textarea></div><div><label>Guion visual</label><textarea data-campo="visual" ${key}>${esc(v.visual)}</textarea></div></div>`
+    : (v.dialogo || v.visual) && rol === 'editor' ? `<div class="dos">
+      <div><div class="fila"><span class="cab">Diálogo</span><span class="sp"></span><button class="sec" data-act="copiar" data-txt="${esc(v.dialogo)}">Copiar</button></div><div class="guion">${esc(v.dialogo)}</div></div>
+      <div><div class="fila"><span class="cab">Guion visual</span><span class="sp"></span><button class="sec" data-act="copiar" data-txt="${esc(v.visual)}">Copiar</button></div><div class="guion">${esc(v.visual)}</div></div></div>` : '';
+  const subir = rol === 'editor' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
+      <div class="cab">${v.estado === 'corrección' ? 'Subir video corregido (reemplaza al anterior)' : 'Subir video'}</div>
+      <label for="u${v.id}">Link del video con sus ${HOOKS} hooks (Drive con acceso "cualquiera con el enlace")</label><input id="u${v.id}" data-url ${key} placeholder="https://drive.google.com/...">
+      <label for="n${v.id}">Nota para el cliente (opcional)</label><input id="n${v.id}" data-nota ${key}>
+      <p><button class="vio" data-act="subir" ${key}>${v.estado === 'corrección' ? 'Corrección lista' : 'Entregar video'}</button></p></div>` : '';
+  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila"><button data-act="aprobar" ${key}>Aprobar</button>${v.correcciones.length < RONDAS ? `<input data-corr ${key} placeholder="¿Qué hay que corregir? (${RONDAS - v.correcciones.length} rondas restantes)" aria-label="Corrección del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="corregir" ${key}>Pedir corrección</button>` : '<span class="meta">Ya usaste las 3 rondas de este video.</span>'}</div>` : '';
+  return `<div class="card">
+    <div class="fila"><b>Video ${v.n}</b>${tag({pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
+    ${v.url ? preview(v.url, p.formato) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
+    ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => `<div class="hist"><span class="meta">Corrección ${i + 1}</span><div>${esc(c)}</div></div>`).join('')}` : ''}
+    ${guion}${subir}${revisar}</div>`;
+};
+
+P.correcciones = () => {
+  const grupos = Object.entries(pendientes().reduce((a, x) => ((a[nombre(x.p.cliente_id)] ??= []).push(x), a), {}));
+  return `<div class="card aviso"><h2 style="margin:0">Correcciones</h2><span class="meta">Videos con corrección pedida por el cliente</span></div>
+  ${grupos.map(([cli, xs]) => `<h3>${esc(cli)} <span class="meta">${xs.length} pendiente(s)</span></h3><div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}">
+    <div class="fila"><span class="tag">${esc(p.producto)}</span><span class="sp"></span><b>Video ${v.n}</b></div>
+    <p class="meta" style="margin:8px 0 0">${v.correcciones.length} corrección(es) pedida(s): “${esc(v.correcciones.at(-1))}”</p></a>`).join('')}</div>`).join('') || '<div class="vacio">No hay correcciones pendientes.</div>'}`;
+};
+
+P.chats = id => {
+  const p = id && pedido(id);
+  if (p && sinLeer(p)) { db.visto[p.id] = new Date().toISOString(); sb.from('visto').upsert({pedido_id: p.id, usuario_id: yo.id, fecha: db.visto[p.id]}).then(ok); }
+  const lista = [...db.pedidos].sort((a, b) => new Date(b.mensajes.at(-1)?.creado || b.creado) - new Date(a.mensajes.at(-1)?.creado || a.creado));
+  return `<div class="chat"><div class="card" style="padding:8px"><h2 style="margin:8px">Chats</h2>
+    ${lista.map(x => `<a class="item ${x === p ? 'on' : ''}" href="#/chat/${x.id}"><div class="fila"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}</span><span class="sp"></span>${sinLeer(x) > 0 ? `<span class="tag t-Corrección">${sinLeer(x)}</span>` : ''}</div>
+      <div class="meta">${esc(x.mensajes.at(-1)?.txt.slice(0, 60) || `${estado(x)} · ${x.videos.length} videos`)}</div></a>`).join('') || '<div class="vacio">Sin chats.</div>'}</div>
+    <div class="card">${p ? `<div class="fila"><b>${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</b><span class="sp"></span><a href="#/orden/${p.id}">Ver orden</a></div><hr style="border-color:var(--line)">
+      <div class="msgs" id="msgs">${p.mensajes.map(m => `<div class="msg ${m.autor_id === yo.id ? 'yo' : ''}"><small>${esc(nombre(m.autor_id))}${db.perfiles[m.autor_id] ? ` (${ROL[db.perfiles[m.autor_id].rol]})` : ''} · ${new Date(m.creado).toLocaleString('es')}</small>${esc(m.txt)}</div>`).join('') || '<div class="vacio">Escribe el primer mensaje.</div>'}</div>
+      <form class="fila" data-form="chat" data-id="${p.id}" style="margin-top:12px"><input id="txt" placeholder="Mensaje" aria-label="Mensaje" style="flex:1" autocomplete="off" maxlength="4000"><button>Enviar</button></form>`
+      : '<div class="vacio">Cada orden tiene su chat entre la marca, el editor y Hook.ia. Elige uno de la izquierda.</div>'}</div></div>`;
+};
+P.chat = P.chats;
+
+P.nueva = () => yo.rol !== 'cliente' ? P.inicio() : `<h2>Nuevo pedido</h2><form class="card" data-form="nueva">
+  <label for="plan">Plan</label><select id="plan">${Object.entries(PLANES).map(([k, v]) => `<option value="${k}">${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}</select>
+  <label for="producto">Producto o marca</label><input id="producto" required>
+  <label for="formato">Formato</label><select id="formato"><option>Vertical 9:16</option><option>Horizontal 16:9</option></select>
+  <label for="brief">Brief: a quién le vendes, qué problema resuelve, links del producto y referencias</label><textarea id="brief" required></textarea>
+  <p><button>Enviar pedido</button></p></form>`;
+
+P.usuarios = () => {
+  if (yo.rol !== 'admin') return P.inicio();
+  const suma = f => db.pedidos.filter(f).reduce((s, p) => s + PLANES[p.plan].precio, 0);
+  const users = Object.values(db.perfiles).sort((a, b) => a.rol.localeCompare(b.rol) || a.nombre.localeCompare(b.nombre));
+  return `<h2>Usuarios y pagos</h2>
+  <div class="kpis"><div class="card"><span class="cab">Cobrado</span><b class="ok">$${suma(p => p.pago)}</b></div><div class="card"><span class="cab">Por cobrar</span><b class="hoy">$${suma(p => !p.pago)}</b></div><div class="card"><span class="cab">Usuarios</span><b>${users.length}</b></div></div>
+  <form class="card" data-form="usuario"><div class="cab">Crear usuario</div>
+    <div class="dos"><div><label for="un">Nombre o marca</label><input id="un" required></div><div><label for="ue">Correo</label><input id="ue" type="email" required autocomplete="off"></div>
+    <div><label for="up">Contraseña inicial (8+ caracteres; pásasela a la persona)</label><input id="up" required minlength="8" autocomplete="new-password"></div>
+    <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
+    <p><button>Crear usuario</button></p></form>
+  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Órdenes activas</th><th>Videos entregados</th></tr>${users.map(u => {
+    const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id);
+    return `<tr><td>${esc(u.nombre)}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td></tr>`;
+  }).join('')}</table></div>`;
+};
+
+P.clave = () => `<h2>Cambiar contraseña</h2><form class="card" data-form="clave" style="max-width:420px">
+  <label for="c1">Nueva contraseña (8 caracteres o más)</label><input id="c1" type="password" minlength="8" required autocomplete="new-password">
+  <label for="c2">Repítela</label><input id="c2" type="password" minlength="8" required autocomplete="new-password">
+  <p><button>Guardar</button></p></form>`;
+
+// ---------- pintar ----------
+function pintar() {
+  const nav = $('#nav');
+  if (!yo) { nav.hidden = true; return login(); }
+  const [pag = 'inicio', id] = decodeURIComponent(location.hash.slice(2)).split('/');
+  if (pag === 'salir') return salir();
+  $('#app').innerHTML = (P[pag] || P.inicio)(id); // antes del menú: abrir un chat lo marca como leído
+  const leer = db.pedidos.filter(p => sinLeer(p) > 0).length, corr = pendientes().length;
+  const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
+    ...(yo.rol === 'admin' ? [['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
+  nav.hidden = false;
+  nav.innerHTML = links.map(([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && pag === 'orden') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`).join('');
+  $('#msgs')?.scrollTo(0, 1e9);
+  if (pag === 'chat') $('#txt')?.focus();
+}
+
+function login() {
+  $('#app').innerHTML = `<h1>Entra a tu <span class="ok">Studio</span></h1>
+  <form class="card" data-form="login" style="max-width:420px;margin:0 auto">
+    <label for="le">Correo</label><input id="le" type="email" required autocomplete="email">
+    <label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">
+    <p><button style="width:100%">Entrar</button></p>
+    <p class="meta">¿No tienes cuenta? Escríbenos a crea@hookia.co y te la creamos.</p></form>`;
+}
+
+async function entrarCon(user) {
+  const r = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+  if (!r.data) { await sb.auth.signOut(); avisar('Tu usuario no tiene perfil todavía. Pídele al admin que lo cree.'); return pintar(); }
+  yo = r.data;
+  let t; // recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
+  sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, () => {
+    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
+  }).subscribe();
+  if (!location.hash) location.hash = '#/inicio';
+  await cargarTodo();
+}
+
+async function salir() { sb.removeAllChannels(); await sb.auth.signOut(); yo = null; db = {pedidos: [], perfiles: {}, visto: {}}; location.hash = ''; pintar(); }
+
+
+// ---------- acciones ----------
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
+  const v = vid(el.dataset.v); if (!v) return;
+  let r;
+  if (a === 'subir') {
+    const url = $(`[data-url][data-v="${v.id}"]`).value.trim();
+    if (!/^https?:\/\//.test(url)) return avisar('Pega un link que empiece con http');
+    r = await sb.rpc('entregar_video', {p_video: v.id, p_url: url, p_nota: $(`[data-nota][data-v="${v.id}"]`).value.trim()});
+  }
+  if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true});
+  if (a === 'corregir') {
+    const txt = $(`[data-corr][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué hay que corregir');
+    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: txt});
+  }
+  if (r && ok(r)) cargarTodo();
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target, c = el.dataset.campo; if (!c) return;
+  const r = c === 'dialogo' || c === 'visual'
+    ? await sb.from('videos').update({[c]: el.value}).eq('id', +el.dataset.v)
+    : await sb.from('pedidos').update({[c]: el.type === 'checkbox' ? el.checked : (el.value || null)}).eq('id', +el.dataset.id);
+  if (ok(r) && c !== 'dialogo' && c !== 'visual') cargarTodo();
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target.dataset.form; if (!f) return;
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try {
+    if (f === 'login') {
+      const r = await sb.auth.signInWithPassword({email: $('#le').value.trim(), password: $('#lp').value});
+      if (r.error) return avisar('Correo o contraseña incorrectos');
+      return await entrarCon(r.data.user);
+    }
+    if (f === 'clave') {
+      if ($('#c1').value !== $('#c2').value) return avisar('Las contraseñas no coinciden');
+      if (ok(await sb.auth.updateUser({password: $('#c1').value}))) { avisar('Contraseña cambiada'); location.hash = '#/inicio'; }
+      return;
+    }
+    if (f === 'chat') {
+      const t = $('#txt').value.trim(); if (!t) return;
+      if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) await cargarTodo();
+    }
+    if (f === 'nueva') {
+      const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: $('#brief').value});
+      if (ok(r)) { location.hash = '#/orden/' + r.data; await cargarTodo(); }
+    }
+    if (f === 'usuario') {
+      const {error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), password: $('#up').value, rol: $('#ur').value}});
+      if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || error.message); }
+      avisar('Usuario creado. Pásale su correo y contraseña; puede cambiarla en "Contraseña".');
+      await cargarTodo();
+    }
+  } finally { btn.disabled = false; }
+});
+
+addEventListener('hashchange', () => yo && pintar());
+let aviso;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; $('#instalar').style.display = 'inline-flex'; });
+$('#instalar').onclick = () => { aviso?.prompt(); $('#instalar').style.display = 'none'; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+(async () => {
+  if (!window.HOOKIA?.url || !window.supabase) { $('#app').innerHTML = '<div class="card">Falta conectar la base de datos: completa <b>config.js</b> con la URL y la clave pública de Supabase.</div>'; return; }
+  sb = supabase.createClient(HOOKIA.url, HOOKIA.anonKey);
+  const {data: {session}} = await sb.auth.getSession();
+  if (session) await entrarCon(session.user); else pintar();
+})();
+</script>
+</body>
+</html>

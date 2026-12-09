@@ -1,0 +1,13 @@
+{
+  "name": "Hook.ia Studio",
+  "short_name": "Hook.ia",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0B0B",
+  "theme_color": "#0B0B0B",
+  "icons": [
+    { "src": "icono.png", "sizes": "980x980", "type": "image/png", "purpose": "any" },
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
