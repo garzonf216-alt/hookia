@@ -86,6 +86,7 @@ summary{cursor:pointer;font-family:var(--head);color:#fff}
 .tel canvas{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;border-radius:28px;touch-action:none}
 .tel.h canvas{border-radius:10px}
 .tel canvas.on{pointer-events:auto;cursor:crosshair;outline:2px dashed var(--lime);outline-offset:-2px}
+.t-Guion-aprobado{color:var(--lime);border-color:rgba(198,255,0,.35)}.t-Guion-por-aprobar{color:#fff;border-color:var(--violet)}.t-Cambios-en-el-guion{color:var(--rojo);border-color:rgba(255,92,92,.4)}
 .t-Por-revisar{background:#1e1e1e;color:var(--lime);border-color:rgba(198,255,0,.35)}
 /* Cliente: menú lateral como su panel en UGC Studio */
 body.lateral{padding-bottom:0;padding-left:250px}
@@ -198,17 +199,25 @@ P.orden = id => {
     <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
     <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
     <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${PLANES[p.plan].precio})</label></div>` : ''}
+  ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
   <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
   ${p.videos.map(v => video(p, v)).join('')}`;
 };
 
 const video = (p, v) => {
   const key = `data-v="${v.id}"`, rol = yo.rol;
-  const guion = rol === 'admin'
-    ? `<div class="dos"><div><label>Diálogo (lo que se dice)</label><textarea data-campo="dialogo" ${key}>${esc(v.dialogo)}</textarea></div><div><label>Guion visual</label><textarea data-campo="visual" ${key}>${esc(v.visual)}</textarea></div></div>`
-    : (v.dialogo || v.visual) && rol === 'editor' ? `<div class="dos">
-      <div><div class="fila"><span class="cab">Diálogo</span><span class="sp"></span><button class="sec" data-act="copiar" data-txt="${esc(v.dialogo)}">Copiar</button></div><div class="guion">${esc(v.dialogo)}</div></div>
-      <div><div class="fila"><span class="cab">Guion visual</span><span class="sp"></span><button class="sec" data-act="copiar" data-txt="${esc(v.visual)}">Copiar</button></div><div class="guion">${esc(v.visual)}</div></div></div>` : '';
+  const GE = {borrador: 'Guion en preparación', 'por revisar': 'Guion por aprobar', aprobado: 'Guion aprobado', cambios: 'Cambios en el guion'};
+  const tieneGuion = !!(v.dialogo || v.visual), verGuion = rol !== 'cliente' || v.guion_estado !== 'borrador';
+  const leer = (t, txt) => `<div><div class="fila"><span class="cab">${t}</span><span class="sp"></span>${rol === 'editor' ? `<button class="sec" data-act="copiar" data-txt="${esc(txt)}">Copiar</button>` : ''}</div><div class="guion">${esc(txt)}</div></div>`;
+  const notasGuion = v.guion_notas?.length ? v.guion_notas.map((c, i) => `<div class="hist"><span class="meta">Cambio pedido en el guion ${i + 1}</span><div>${esc(c)}</div></div>`).join('') : '';
+  const guion = !(tieneGuion || rol === 'admin') || !verGuion ? '' : `<div style="margin-top:12px"><div class="fila" style="margin-bottom:6px"><b>Guion</b>${tag(GE[v.guion_estado] || 'Guion en preparación')}</div>
+    ${rol === 'admin'
+      ? `<div class="dos"><div><label>Diálogo (lo que se dice)</label><textarea data-campo="dialogo" ${key}>${esc(v.dialogo)}</textarea></div><div><label>Guion visual</label><textarea data-campo="visual" ${key}>${esc(v.visual)}</textarea></div></div>`
+      : `<div class="dos">${leer('Diálogo', v.dialogo)}${leer('Guion visual', v.visual)}</div>`}
+    ${notasGuion}
+    ${rol === 'cliente' && v.guion_estado === 'por revisar' ? `<div class="fila" style="margin-top:10px"><button data-act="aprobar-guion" ${key}>Aprobar guion</button>
+      <input data-cguion ${key} placeholder="¿Qué cambiarías del guion?" aria-label="Cambio en el guion del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="cambio-guion" ${key}>Pedir cambio</button></div>` : ''}
+    ${rol === 'editor' && v.guion_estado !== 'aprobado' ? '<p class="meta">El cliente aún no aprueba este guion: espera antes de producir.</p>' : ''}</div>`;
   const subir = rol === 'editor' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
       <div class="cab">${v.estado === 'corrección' ? 'Subir video corregido (reemplaza al anterior)' : 'Subir video'}</div>
       <label for="u${v.id}">Link del video con sus ${HOOKS} hooks (Drive con acceso "cualquiera con el enlace")</label><input id="u${v.id}" data-url ${key} placeholder="https://drive.google.com/...">
@@ -242,6 +251,15 @@ P.revisar = () => {
     ? `<div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}"><div class="fila"><b>${esc(p.producto)}</b><span class="sp"></span>${tag(v.estado === 'entregado' ? 'Por revisar' : 'Corrección')}</div>
       <p class="meta" style="margin:6px 0 0">Video ${v.n} · ${v.estado === 'entregado' ? 'Listo para que lo revises' : 'El editor está haciendo tu corrección'}</p></a>`).join('')}</div>`
     : '<div class="vacio">No tienes videos por revisar.</div>');
+};
+const porEnviar = p => p.videos.filter(v => (v.dialogo || v.visual) && ['borrador', 'cambios'].includes(v.guion_estado));
+const guionesPorRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.guion_estado === 'por revisar').length;
+P.guiones = () => {
+  const xs = db.pedidos.flatMap(p => p.videos.filter(v => ['por revisar', 'cambios'].includes(v.guion_estado)).map(v => ({p, v})));
+  return `<div class="card aviso"><h2 style="margin:0">Revisar guiones</h2><span class="meta">Aprueba cada guion antes de que el editor produzca el video</span></div>` + (xs.length
+    ? `<div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}"><div class="fila"><b>${esc(p.producto)}</b><span class="sp"></span>${tag(v.guion_estado === 'por revisar' ? 'Guion por aprobar' : 'Cambios en el guion')}</div>
+      <p class="meta" style="margin:6px 0 0">Video ${v.n} · ${v.guion_estado === 'por revisar' ? 'Listo para que lo revises' : 'Hook.ia está ajustando tu guion'}</p></a>`).join('')}</div>`
+    : '<div class="vacio">No tienes guiones por revisar.</div>');
 };
 const porRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.estado === 'entregado').length;
 
@@ -303,7 +321,7 @@ function pintar() {
   document.body.classList.toggle('lateral', yo.rol === 'cliente');
   nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
     : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
-      <div class="cab-nav">Revisiones</div>${item(['revisar', 'Revisar videos', porRevisar()])}
+      <div class="cab-nav">Revisiones</div>${item(['guiones', 'Revisar guiones', guionesPorRevisar()])}${item(['revisar', 'Revisar videos', porRevisar()])}
       <div class="cab-nav">Cuenta</div>${[['clave', 'Contraseña'], ['salir', 'Salir']].map(item).join('')}
       <div class="yo">${esc(yo.nombre)}<small>${esc(yo.email)}</small></div>`;
   dibujarMarcas();
@@ -337,6 +355,9 @@ document.addEventListener('pointermove', e => { if (trazo) { trazo.pts.push(punt
 document.addEventListener('pointerup', () => { if (trazo) { trazo = null; pintar(); } });
 addEventListener('resize', () => yo && dibujarMarcas());
 
+// Re-pinta (para mostrar "Enviar guiones") sin sacar al admin del campo donde iba.
+function pintarSinPerderFoco() { if (!document.activeElement?.matches('textarea')) pintar(); }
+
 function login() {
   $('#app').innerHTML = `<h1>Entra a tu <span class="ok">Studio</span></h1>
   <form class="card" data-form="login" style="max-width:420px;margin:0 auto">
@@ -366,6 +387,14 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
+  if (a === 'enviar-guiones') {
+    const p = pedido(el.dataset.id), ids = porEnviar(p).map(v => v.id);
+    if (ok(await sb.from('videos').update({guion_estado: 'por revisar'}).in('id', ids))) {
+      await sb.from('mensajes').insert({pedido_id: p.id, txt: `Te enviamos ${ids.length} guion(es) para que los revises en "Revisar guiones".`});
+      avisar('Guiones enviados al cliente'); cargarTodo();
+    }
+    return;
+  }
   const v = vid(el.dataset.v); if (!v) return;
   if (a === 'marcar') { dibujando = dibujando === v.id ? null : v.id; return pintar(); }
   if (a === 'borrar') { delete borrador[v.id]; return pintar(); }
@@ -375,6 +404,11 @@ document.addEventListener('click', async e => {
     const url = $(`[data-url][data-v="${v.id}"]`).value.trim();
     if (!/^https?:\/\//.test(url)) return avisar('Pega un link que empiece con http');
     r = await sb.rpc('entregar_video', {p_video: v.id, p_url: url, p_nota: $(`[data-nota][data-v="${v.id}"]`).value.trim()});
+  }
+  if (a === 'aprobar-guion') r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: true});
+  if (a === 'cambio-guion') {
+    const txt = $(`[data-cguion][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué cambiarías del guion');
+    r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: false, p_txt: txt});
   }
   if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true});
   if (a === 'corregir') {
@@ -389,10 +423,11 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', async e => {
   const el = e.target, c = el.dataset.campo; if (!c) return;
+  if (c === 'dialogo' || c === 'visual') vid(el.dataset.v)[c] = el.value;
   const r = c === 'dialogo' || c === 'visual'
     ? await sb.from('videos').update({[c]: el.value}).eq('id', +el.dataset.v)
     : await sb.from('pedidos').update({[c]: el.type === 'checkbox' ? el.checked : (el.value || null)}).eq('id', +el.dataset.id);
-  if (ok(r) && c !== 'dialogo' && c !== 'visual') cargarTodo();
+  if (ok(r)) (c === 'dialogo' || c === 'visual') ? pintarSinPerderFoco() : cargarTodo();
 });
 
 document.addEventListener('submit', async e => {
