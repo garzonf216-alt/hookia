@@ -100,6 +100,10 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
  body.lateral nav{top:auto;bottom:16px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 20px);flex-direction:row;border-radius:18px;border-width:1px;padding:8px}
  body.lateral nav .cab-nav,body.lateral nav .yo{display:none}body.lateral nav .btn{margin:0}}
 .avatar{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#1a1a1a}
+.hoja{background:#fff;color:#111;padding:40px;border-radius:14px;max-width:860px;margin:0 auto;font-size:14px}
+.hoja h1,.hoja h2,.hoja h3,.hoja b{color:#111}.hoja h1{margin:0;font-size:30px}.hoja h2{border-top:1px solid #ddd;padding-top:16px;margin-top:24px;font-size:18px}
+.hoja .meta{color:#666}.hoja a{color:#111}.hoja .guion{background:#f4f4f4;color:#111;border-color:#e2e2e2}
+@media print{@page{margin:14mm}header,nav,.no-print,.toast{display:none!important}body,body.lateral{background:#fff;padding:0!important}main{padding:0;max-width:none}.hoja{padding:0;max-width:none}.hoja h2,.hoja .video{break-inside:avoid-page}}
 #instalar{display:none;margin-left:auto}
 </style>
 </head>
@@ -197,7 +201,7 @@ P.orden = id => {
   const admin = yo.rol === 'admin';
   return `<div class="fila"><h2 style="margin:0">${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</h2>${tag(estado(p))}</div>
   <p class="meta">#${p.id} · Plan ${esc(p.plan)} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega <span class="${plazo(p)[0]}">${esc(p.entrega)}</span> · Editor: ${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</p>
-  <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a></div>
+  <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/brief/${p.id}">Brief en PDF</a><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a></div>
   ${admin ? `<div class="card"><div class="cab">Gestión</div><div class="dos">
     <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
     <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
@@ -275,12 +279,35 @@ P.marca = id => {
   <div class="card"><div class="cab">Marca y directivas de producción</div>${formulario('marcas', cid, db.marcas[cid])}</div>
   ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}`;
 };
+// Productos o avatares que usan los videos de la orden (todos los del cliente si aún no se eligió ninguno).
+const usadosEn = (p, t, k) => { const xs = db[t].filter(x => x.cliente_id === p.cliente_id), u = new Set(p.videos.map(v => v[k]).filter(Boolean)); return u.size ? xs.filter(x => u.has(x.id)) : xs; };
+P.brief = id => {
+  const p = pedido(id); if (!p) return '<div class="vacio">Orden no encontrada.</div>';
+  const m = db.marcas[p.cliente_id], prods = usadosEn(p, 'productos', 'producto_id'), avs = usadosEn(p, 'avatares', 'avatar_id');
+  const campos = (t, fila) => CAMPOS[t].filter(([k]) => fila?.[k] && !['nombre', 'foto'].includes(k)).map(([k, txt]) =>
+    `<div class="meta" style="margin-top:10px;font-size:11px;text-transform:uppercase">${esc(txt)}</div><div style="white-space:pre-wrap">${esc(fila[k])}</div>`).join('');
+  const nom = (xs, id) => xs.find(x => x.id === id)?.nombre;
+  const videos = p.videos.filter(v => (v.dialogo || v.visual) && (yo.rol !== 'cliente' || v.guion_estado !== 'borrador'));
+  return `<div class="fila no-print" style="margin-bottom:14px"><a class="btn sec" href="#/orden/${p.id}">← Volver a la orden</a><span class="sp"></span><button data-act="imprimir" data-nombre="brief_${esc(nombre(p.cliente_id).replace(/\W+/g, '_'))}_${p.id}">Descargar PDF</button></div>
+  <article class="hoja">
+    <h1>HOOK.IA</h1><div class="meta">Brief de producción</div>
+    <h3 style="margin:18px 0 0">${esc(nombre(p.cliente_id))}</h3>
+    <div class="meta">Orden #${p.id} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega ${esc(p.entrega)}</div>
+    <h2>Instrucciones del pedido</h2><div style="white-space:pre-wrap">${esc(p.brief)}</div>
+    ${m ? `<h2>Marca</h2>${campos('marcas', {...m, subtitulos: '', broll: ''})}<h2>Directivas de producción</h2>${campos('marcas', {subtitulos: m.subtitulos, broll: m.broll})}` : ''}
+    ${avs.length ? `<h2>Avatares</h2>${avs.map(a => `<div class="fila" style="margin-top:12px">${foto(a)}<div><b>${esc(a.nombre)}</b><div class="meta">${CAMPOS.avatares.filter(([k]) => a[k] && !['nombre', 'foto'].includes(k)).map(([k, t]) => `${esc(t)}: ${esc(a[k])}`).join(' · ')}</div></div></div>`).join('')}` : ''}
+    ${prods.length ? `<h2>Productos</h2>${prods.map(x => `<h3 style="margin:16px 0 0">${esc(x.nombre)}</h3>${campos('productos', x)}`).join('')}` : ''}
+    ${videos.length ? `<h2>Guiones</h2>${videos.map(v => `<div class="video" style="margin-top:18px"><b>Video #${v.n}${v.tipo ? ' - ' + esc(v.tipo) : ''}</b>
+      <div class="meta">${[nom(prods, v.producto_id) && 'Producto: ' + nom(prods, v.producto_id), nom(avs, v.avatar_id) && 'Avatar: ' + nom(avs, v.avatar_id), v.guion_estado !== 'aprobado' && 'GUION SIN APROBAR'].filter(Boolean).map(esc).join(' · ')}</div>
+      ${v.dialogo ? `<div class="guion" style="margin-top:8px">${esc(v.dialogo)}</div>` : ''}
+      ${v.visual ? `<div class="meta" style="margin-top:10px;font-size:11px">VISUALES / B-ROLL</div><div class="guion">${esc(v.visual)}</div>` : ''}</div>`).join('')}` : ''}
+  </article>`;
+};
+
 // Ficha compacta: marca en dos columnas y solo el producto y avatar que usan los videos de la orden.
 const fichaMarca = p => {
   const cid = p.cliente_id, m = db.marcas[cid];
-  const usados = k => new Set(p.videos.map(v => v[k]).filter(Boolean));
-  const de = (t, k) => { const xs = db[t].filter(x => x.cliente_id === cid), u = usados(k); return u.size ? xs.filter(x => u.has(x.id)) : xs; };
-  const prods = de('productos', 'producto_id'), avs = de('avatares', 'avatar_id');
+  const prods = usadosEn(p, 'productos', 'producto_id'), avs = usadosEn(p, 'avatares', 'avatar_id');
   const datos = (t, fila) => `<div class="dos">${CAMPOS[t].filter(([k]) => fila[k] && !['nombre', 'foto'].includes(k)).map(([k, txt]) =>
     `<div><div class="meta" style="margin-top:8px">${esc(txt)}</div><div style="white-space:pre-wrap">${esLink(fila[k]) ? `<a href="${esc(fila[k])}" target="_blank" rel="noopener">${esc(fila[k])}</a>` : esc(fila[k])}</div></div>`).join('')}</div>`;
   const editar = yo.rol !== 'editor' ? `<p><a href="#/marca/${esc(cid)}">Editar marca, productos y avatares</a></p>` : '';
@@ -372,7 +399,7 @@ function pintar() {
   const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
     ...(yo.rol === 'admin' ? [['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
   nav.hidden = false;
-  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && pag === 'orden') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
+  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
   document.body.classList.toggle('lateral', yo.rol === 'cliente');
   nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
     : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
@@ -442,6 +469,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
+  if (a === 'imprimir') { const t = document.title; document.title = el.dataset.nombre; print(); document.title = t; return; }
   if (a === 'eliminar') {
     if (!el.dataset.seguro) { el.dataset.seguro = 1; el.textContent = 'Toca otra vez para eliminar'; return; }
     if (ok(await sb.from(el.dataset.tabla).delete().eq('id', +el.dataset.id))) { avisar('Eliminado'); await cargarTodo(); }
