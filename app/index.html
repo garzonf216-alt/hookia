@@ -82,6 +82,22 @@ th{font-size:12px;color:var(--gray);font-weight:600}
 a{color:var(--lime)}
 summary{cursor:pointer;font-family:var(--head);color:#fff}
 .toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:9;background:var(--lime);color:#0B0B0B;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 14px 40px -10px rgba(198,255,0,.55);max-width:90%}
+.tel{position:relative}
+.tel canvas{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;border-radius:28px;touch-action:none}
+.tel.h canvas{border-radius:10px}
+.tel canvas.on{pointer-events:auto;cursor:crosshair;outline:2px dashed var(--lime);outline-offset:-2px}
+.t-Por-revisar{background:#1e1e1e;color:var(--lime);border-color:rgba(198,255,0,.35)}
+/* Cliente: menú lateral como su panel en UGC Studio */
+body.lateral{padding-bottom:0;padding-left:250px}
+body.lateral header{margin:14px 14px 0}
+body.lateral nav{left:0;top:0;bottom:0;transform:none;width:250px;max-width:none;flex-direction:column;align-items:stretch;border-radius:0;border-width:0 1px 0 0;padding:20px 14px;gap:2px;overflow-y:auto}
+body.lateral nav .btn{margin:6px 0 14px}
+.cab-nav{font-size:12px;color:var(--gray);margin:18px 14px 6px;text-transform:uppercase;letter-spacing:.08em}
+nav .yo{margin-top:auto;padding:12px 14px;font-size:13px;color:#fff;border-top:1px solid var(--line)}
+nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:ellipsis}
+@media(max-width:800px){body.lateral{padding-left:0;padding-bottom:110px}
+ body.lateral nav{top:auto;bottom:16px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 20px);flex-direction:row;border-radius:18px;border-width:1px;padding:8px}
+ body.lateral nav .cab-nav,body.lateral nav .yo{display:none}body.lateral nav .btn{margin:0}}
 #instalar{display:none;margin-left:auto}
 </style>
 </head>
@@ -98,6 +114,7 @@ const RONDAS = 3, HOOKS = 3;
 const ROL = {admin: 'Admin', editor: 'Editor', cliente: 'Cliente'};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let dibujando = null, trazo = null; const borrador = {}, verMarca = {}; // marcas sobre el video
 let sb, yo = null, db = {pedidos: [], perfiles: {}, visto: {}};
 
 // ---------- datos (Supabase filtra por usuario: cada uno recibe solo lo suyo) ----------
@@ -136,11 +153,12 @@ const plazo = p => {
   return d < 0 ? ['mal', `⚠ Vencido hace ${-d} día(s)`] : d === 0 ? ['hoy', 'Vence hoy'] : ['ok', `Faltan ${d} día(s)`];
 };
 const pendientes = () => db.pedidos.flatMap(p => p.videos.filter(v => v.estado === 'corrección').map(v => ({p, v})));
-const preview = (url, formato) => {
+const preview = (url, formato, vid = 0) => {
   const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
   const cls = formato.includes('16:9') ? 'tel h' : 'tel';
-  if (m) return `<div class="${cls}"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" title="Video"></iframe></div>`;
-  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return `<div class="${cls}"><video src="${esc(url)}" controls playsinline></video></div>`;
+  const lienzo = `<canvas aria-label="Marcas sobre el video"></canvas>`;
+  if (m) return `<div class="${cls}" data-tel="${vid}"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" title="Video"></iframe>${lienzo}</div>`;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return `<div class="${cls}" data-tel="${vid}"><video src="${esc(url)}" controls playsinline></video>${lienzo}</div>`;
   return '';
 };
 
@@ -154,7 +172,7 @@ P.inicio = () => {
   <div class="kpis">
     <a class="card" href="#/ordenes"><span class="cab">Órdenes activas</span><b>${act.length}</b></a>
     <a class="card" href="#/chats"><span class="cab">Chats sin leer</span><b>${db.pedidos.filter(p => sinLeer(p) > 0).length}</b></a>
-    <a class="card" href="#/correcciones"><span class="cab">Correcciones</span><b>${pendientes().length}</b></a>
+    ${yo.rol === 'cliente' ? `<a class="card" href="#/revisar"><span class="cab">Videos por revisar</span><b>${porRevisar()}</b></a>` : `<a class="card" href="#/correcciones"><span class="cab">Correcciones</span><b>${pendientes().length}</b></a>`}
   </div>
   <div class="fila"><h2>Órdenes en curso</h2><span class="sp"></span>${yo.rol === 'cliente' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>
   ${tarjetas(act)}`;
@@ -196,11 +214,17 @@ const video = (p, v) => {
       <label for="u${v.id}">Link del video con sus ${HOOKS} hooks (Drive con acceso "cualquiera con el enlace")</label><input id="u${v.id}" data-url ${key} placeholder="https://drive.google.com/...">
       <label for="n${v.id}">Nota para el cliente (opcional)</label><input id="n${v.id}" data-nota ${key}>
       <p><button class="vio" data-act="subir" ${key}>${v.estado === 'corrección' ? 'Corrección lista' : 'Entregar video'}</button></p></div>` : '';
-  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila"><button data-act="aprobar" ${key}>Aprobar</button>${v.correcciones.length < RONDAS ? `<input data-corr ${key} placeholder="¿Qué hay que corregir? (${RONDAS - v.correcciones.length} rondas restantes)" aria-label="Corrección del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="corregir" ${key}>Pedir corrección</button>` : '<span class="meta">Ya usaste las 3 rondas de este video.</span>'}</div>` : '';
+  const puedeMarcar = !!preview(v.url, p.formato);
+  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila" style="margin-top:12px"><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (v.correcciones.length < RONDAS ? `
+    <div class="card" style="margin:12px 0 0;border-style:dashed"><div class="cab">Pedir corrección (${RONDAS - v.correcciones.length} ronda(s) restante(s))</div>
+    ${puedeMarcar ? `<div class="fila"><button class="sec" data-act="marcar" ${key}>${dibujando === v.id ? 'Listo, terminar marca' : '✏ Marcar en el video'}</button>${borrador[v.id]?.length ? `<button class="sec" data-act="borrar" ${key}>Borrar marca</button>` : ''}<input data-seg ${key} placeholder="Segundo (ej. 0:12)" aria-label="Segundo del video" style="width:170px"></div>
+    <p class="meta">Pausa el video donde está el detalle, pulsa "Marcar" y encierra con el mouse o el dedo lo que hay que cambiar.</p>` : ''}
+    <input data-corr ${key} placeholder="¿Qué hay que corregir?" aria-label="Corrección del video ${v.n}">
+    <p><button data-act="corregir" ${key}>Enviar corrección</button></p></div>` : '<p class="meta">Ya usaste las 3 rondas de este video.</p>') : '';
   return `<div class="card">
     <div class="fila"><b>Video ${v.n}</b>${tag({pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
-    ${v.url ? preview(v.url, p.formato) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
-    ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => `<div class="hist"><span class="meta">Corrección ${i + 1}</span><div>${esc(c)}</div></div>`).join('')}` : ''}
+    ${v.url ? preview(v.url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
+    ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => { const m = (v.marcas || [])[i]; return `<div class="hist"><div class="fila"><span class="meta">Corrección ${i + 1}${m?.t ? ` · en ${esc(m.t)}` : ''}</span><span class="sp"></span>${m?.trazos?.length && v.url ? `<button class="sec" data-act="ver" data-i="${i}" ${key}>${marcaVisible(v) === i ? 'Ocultar marca' : 'Ver marca en el video'}</button>` : ''}</div><div>${esc(c)}</div></div>`; }).join('')}` : ''}
     ${guion}${subir}${revisar}</div>`;
 };
 
@@ -211,6 +235,15 @@ P.correcciones = () => {
     <div class="fila"><span class="tag">${esc(p.producto)}</span><span class="sp"></span><b>Video ${v.n}</b></div>
     <p class="meta" style="margin:8px 0 0">${v.correcciones.length} corrección(es) pedida(s): “${esc(v.correcciones.at(-1))}”</p></a>`).join('')}</div>`).join('') || '<div class="vacio">No hay correcciones pendientes.</div>'}`;
 };
+
+P.revisar = () => {
+  const xs = db.pedidos.flatMap(p => p.videos.filter(v => ['entregado', 'corrección'].includes(v.estado)).map(v => ({p, v})));
+  return `<div class="card aviso"><h2 style="margin:0">Revisar videos</h2><span class="meta">Aprueba cada video o márcale lo que hay que cambiar</span></div>` + (xs.length
+    ? `<div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}"><div class="fila"><b>${esc(p.producto)}</b><span class="sp"></span>${tag(v.estado === 'entregado' ? 'Por revisar' : 'Corrección')}</div>
+      <p class="meta" style="margin:6px 0 0">Video ${v.n} · ${v.estado === 'entregado' ? 'Listo para que lo revises' : 'El editor está haciendo tu corrección'}</p></a>`).join('')}</div>`
+    : '<div class="vacio">No tienes videos por revisar.</div>');
+};
+const porRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.estado === 'entregado').length;
 
 P.chats = id => {
   const p = id && pedido(id);
@@ -266,10 +299,43 @@ function pintar() {
   const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
     ...(yo.rol === 'admin' ? [['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
   nav.hidden = false;
-  nav.innerHTML = links.map(([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && pag === 'orden') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`).join('');
+  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && pag === 'orden') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
+  document.body.classList.toggle('lateral', yo.rol === 'cliente');
+  nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
+    : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
+      <div class="cab-nav">Revisiones</div>${item(['revisar', 'Revisar videos', porRevisar()])}
+      <div class="cab-nav">Cuenta</div>${[['clave', 'Contraseña'], ['salir', 'Salir']].map(item).join('')}
+      <div class="yo">${esc(yo.nombre)}<small>${esc(yo.email)}</small></div>`;
+  dibujarMarcas();
   $('#msgs')?.scrollTo(0, 1e9);
   if (pag === 'chat') $('#txt')?.focus();
 }
+
+// Marcas: trazos guardados en coordenadas 0..1 para que se vean igual en cualquier pantalla.
+const marcaVisible = v => v.id in verMarca ? verMarca[v.id] : (v.estado === 'corrección' ? (v.marcas || []).length - 1 : -1);
+function dibujarMarcas() {
+  document.querySelectorAll('[data-tel]').forEach(box => {
+    const c = box.querySelector('canvas'), id = +box.dataset.tel, v = vid(id); if (!c || !v) return;
+    const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    c.width = r.width * dpr; c.height = r.height * dpr;
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ff3b3b';
+    c.classList.toggle('on', dibujando === id);
+    const trazos = borrador[id]?.length || dibujando === id ? (borrador[id] || []) : (v.marcas || [])[marcaVisible(v)]?.trazos || [];
+    for (const t of trazos) { g.beginPath(); t.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x * r.width, y * r.height)); g.stroke(); }
+  });
+}
+const punto = (e, r) => [+((e.clientX - r.left) / r.width).toFixed(3), +((e.clientY - r.top) / r.height).toFixed(3)];
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest?.('canvas.on'); if (!c) return;
+  e.preventDefault(); c.setPointerCapture(e.pointerId);
+  const id = +c.parentElement.dataset.tel, r = c.getBoundingClientRect();
+  if ((borrador[id] || []).flat().length > 1500) return avisar('La marca ya es muy grande; bórrala y vuelve a intentar');
+  trazo = {r, pts: [punto(e, r)]}; (borrador[id] ??= []).push(trazo.pts);
+});
+document.addEventListener('pointermove', e => { if (trazo) { trazo.pts.push(punto(e, trazo.r)); dibujarMarcas(); } });
+document.addEventListener('pointerup', () => { if (trazo) { trazo = null; pintar(); } });
+addEventListener('resize', () => yo && dibujarMarcas());
 
 function login() {
   $('#app').innerHTML = `<h1>Entra a tu <span class="ok">Studio</span></h1>
@@ -286,7 +352,7 @@ async function entrarCon(user) {
   yo = r.data;
   let t; // recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
   sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, () => {
-    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
+    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
   }).subscribe();
   if (!location.hash) location.hash = '#/inicio';
   await cargarTodo();
@@ -301,6 +367,9 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act;
   if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
   const v = vid(el.dataset.v); if (!v) return;
+  if (a === 'marcar') { dibujando = dibujando === v.id ? null : v.id; return pintar(); }
+  if (a === 'borrar') { delete borrador[v.id]; return pintar(); }
+  if (a === 'ver') { verMarca[v.id] = marcaVisible(v) === +el.dataset.i ? -1 : +el.dataset.i; return pintar(); }
   let r;
   if (a === 'subir') {
     const url = $(`[data-url][data-v="${v.id}"]`).value.trim();
@@ -310,7 +379,10 @@ document.addEventListener('click', async e => {
   if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true});
   if (a === 'corregir') {
     const txt = $(`[data-corr][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué hay que corregir');
-    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: txt});
+    const seg = $(`[data-seg][data-v="${v.id}"]`)?.value.trim().slice(0, 10) || '';
+    const marca = borrador[v.id]?.length || seg ? {t: seg, trazos: borrador[v.id] || []} : null;
+    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: txt, p_marca: marca});
+    if (!r.error) { delete borrador[v.id]; dibujando = null; }
   }
   if (r && ok(r)) cargarTodo();
 });
