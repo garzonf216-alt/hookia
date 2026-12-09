@@ -99,6 +99,7 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
 @media(max-width:800px){body.lateral{padding-left:0;padding-bottom:110px}
  body.lateral nav{top:auto;bottom:16px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 20px);flex-direction:row;border-radius:18px;border-width:1px;padding:8px}
  body.lateral nav .cab-nav,body.lateral nav .yo{display:none}body.lateral nav .btn{margin:0}}
+.avatar{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#1a1a1a}
 #instalar{display:none;margin-left:auto}
 </style>
 </head>
@@ -120,11 +121,13 @@ let sb, yo = null, db = {pedidos: [], perfiles: {}, visto: {}};
 
 // ---------- datos (Supabase filtra por usuario: cada uno recibe solo lo suyo) ----------
 async function cargarTodo() {
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, d, e, g] = await Promise.all([
     sb.from('pedidos').select('*, videos(*), mensajes(*)').order('creado', {ascending: false}),
     sb.from('perfiles').select('id, nombre, email, rol, creado'),
-    sb.from('visto').select('pedido_id, fecha')]);
-  const err = a.error || b.error || c.error; if (err) return avisar(err.message);
+    sb.from('visto').select('pedido_id, fecha'),
+    sb.from('marcas').select('*'), sb.from('productos').select('*').order('id'), sb.from('avatares').select('*').order('id')]);
+  const err = [a, b, c, d, e, g].find(r => r.error)?.error; if (err) return avisar(err.message);
+  db.marcas = Object.fromEntries(d.data.map(m => [m.cliente_id, m])); db.productos = e.data; db.avatares = g.data;
   db.perfiles = Object.fromEntries(b.data.map(u => [u.id, u]));
   db.visto = Object.fromEntries(c.data.map(v => [v.pedido_id, v.fecha]));
   db.pedidos = a.data.map(p => ({...p, videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
@@ -201,6 +204,8 @@ P.orden = id => {
     <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${PLANES[p.plan].precio})</label></div>` : ''}
   ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
   <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
+  ${fichaMarca(p.cliente_id)}
+  <datalist id="tipos">${TIPOS.map(t => `<option value="${t}">`).join('')}</datalist>
   ${p.videos.map(v => video(p, v)).join('')}`;
 };
 
@@ -218,6 +223,15 @@ const video = (p, v) => {
     ${rol === 'cliente' && v.guion_estado === 'por revisar' ? `<div class="fila" style="margin-top:10px"><button data-act="aprobar-guion" ${key}>Aprobar guion</button>
       <input data-cguion ${key} placeholder="¿Qué cambiarías del guion?" aria-label="Cambio en el guion del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="cambio-guion" ${key}>Pedir cambio</button></div>` : ''}
     ${rol === 'editor' && v.guion_estado !== 'aprobado' ? '<p class="meta">El cliente aún no aprueba este guion: espera antes de producir.</p>' : ''}</div>`;
+  const prods = db.productos.filter(x => x.cliente_id === p.cliente_id), avs = db.avatares.filter(x => x.cliente_id === p.cliente_id);
+  const opciones = (xs, sel) => `<option value="">—</option>${xs.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}`;
+  const elegido = (xs, id) => xs.find(x => x.id === id)?.nombre;
+  const asignar = rol === 'admin' ? `<div class="dos" style="margin-top:12px">
+      <div><label for="ti${v.id}">Tipo de video</label><input id="ti${v.id}" data-campo="tipo" ${key} value="${esc(v.tipo)}" list="tipos" maxlength="200" placeholder="UGC Tradicional"></div>
+      <div><label for="pr${v.id}">Producto</label><select id="pr${v.id}" data-campo="producto_id" ${key}>${opciones(prods, v.producto_id)}</select></div>
+      <div><label for="av${v.id}">Avatar</label><select id="av${v.id}" data-campo="avatar_id" ${key}>${opciones(avs, v.avatar_id)}</select></div></div>
+      ${prods.length && avs.length ? '' : `<p class="meta">Para elegir producto y avatar, primero cárgalos en <a href="#/marca/${p.cliente_id}">la marca del cliente</a>.</p>`}`
+    : `<p class="meta">${[v.tipo, elegido(prods, v.producto_id) && 'Producto: ' + elegido(prods, v.producto_id), elegido(avs, v.avatar_id) && 'Avatar: ' + elegido(avs, v.avatar_id)].filter(Boolean).map(esc).join(' · ')}</p>`;
   const subir = rol === 'editor' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
       <div class="cab">${v.estado === 'corrección' ? 'Subir video corregido (reemplaza al anterior)' : 'Subir video'}</div>
       <label for="u${v.id}">Link del video con sus ${HOOKS} hooks (Drive con acceso "cualquiera con el enlace")</label><input id="u${v.id}" data-url ${key} placeholder="https://drive.google.com/...">
@@ -234,7 +248,44 @@ const video = (p, v) => {
     <div class="fila"><b>Video ${v.n}</b>${tag({pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
     ${v.url ? preview(v.url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
     ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => { const m = (v.marcas || [])[i]; return `<div class="hist"><div class="fila"><span class="meta">Corrección ${i + 1}${m?.t ? ` · en ${esc(m.t)}` : ''}</span><span class="sp"></span>${m?.trazos?.length && v.url ? `<button class="sec" data-act="ver" data-i="${i}" ${key}>${marcaVisible(v) === i ? 'Ocultar marca' : 'Ver marca en el video'}</button>` : ''}</div><div>${esc(c)}</div></div>`; }).join('')}` : ''}
-    ${guion}${subir}${revisar}</div>`;
+    ${asignar}${guion}${subir}${revisar}</div>`;
+};
+
+const TIPOS = ['UGC Tradicional', 'Propiedades 360°', 'Testimonio', 'Unboxing', 'Demostración de producto'];
+const CAMPOS = { // [columna, etiqueta, texto largo]
+  marcas: [['personalidad', 'Personalidad de marca', 1], ['valores', 'Valores de marca', 1], ['audiencia', 'Audiencia objetivo', 1], ['web', 'Sitio web'], ['subtitulos', 'Estilo de subtítulos'], ['broll', 'B-rolls (generados por IA, tomas reales…)']],
+  productos: [['nombre', 'Nombre del producto'], ['descripcion', 'Descripción', 1], ['audiencia', 'Audiencia objetivo', 1], ['diferenciador', 'Diferenciador', 1], ['beneficios', 'Beneficios clave', 1], ['ubicacion', 'Ubicación'], ['drive', 'Carpeta de Drive (fotos y material)']],
+  avatares: [['nombre', 'Nombre'], ['genero', 'Género'], ['edad', 'Edad'], ['acento', 'Acento'], ['tono', 'Tono'], ['vestimenta', 'Vestimenta'], ['escenario', 'Escenario'], ['foto', 'Link de la foto']],
+};
+const esLink = t => /^https?:\/\/\S+$/.test(t);
+const foto = a => esLink(a.foto) ? `<img class="avatar" src="${esc(a.foto)}" alt="Foto de ${esc(a.nombre)}">` : '';
+const formulario = (tabla, cid, fila = {}) => `<form data-form="${tabla}" data-id="${fila.id ?? ''}" data-cliente="${esc(cid)}">
+  <div class="dos">${CAMPOS[tabla].map(([k, t, largo]) => `<div><label>${esc(t)}${largo
+    ? `<textarea name="${k}" maxlength="4000">${esc(fila[k] ?? '')}</textarea>`
+    : `<input name="${k}" value="${esc(fila[k] ?? '')}" maxlength="${k === 'nombre' ? 200 : 500}" ${k === 'nombre' ? 'required' : ''}>`}</label></div>`).join('')}</div>
+  <p class="fila"><button>Guardar</button>${fila.id ? `<button type="button" class="sec" data-act="eliminar" data-tabla="${tabla}" data-id="${fila.id}">Eliminar</button>` : ''}</p></form>`;
+P.marca = id => {
+  const cid = yo.rol === 'cliente' ? yo.id : id;
+  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.inicio();
+  const de = t => db[t].filter(x => x.cliente_id === cid);
+  const lista = (t, titulo, nuevo) => `<h3>${titulo}</h3>${de(t).map(x => `<details class="card"><summary class="fila">${t === 'avatares' ? foto(x) : ''}<b>${esc(x.nombre)}</b></summary>${formulario(t, cid, x)}</details>`).join('')}
+    <details class="card" ${de(t).length ? '' : 'open'}><summary><b>+ ${nuevo}</b></summary>${formulario(t, cid)}</details>`;
+  return `<h2 style="margin-bottom:4px">${yo.rol === 'cliente' ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h2>
+  <p class="meta">Se llena una sola vez: el equipo de Hook.ia la usa en todos tus pedidos.</p>
+  <div class="card"><div class="cab">Marca y directivas de producción</div>${formulario('marcas', cid, db.marcas[cid])}</div>
+  ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}`;
+};
+const fichaMarca = cid => {
+  const m = db.marcas[cid], prods = db.productos.filter(x => x.cliente_id === cid), avs = db.avatares.filter(x => x.cliente_id === cid);
+  const datos = (t, fila) => CAMPOS[t].filter(([k]) => fila[k] && !['nombre', 'foto'].includes(k)).map(([k, txt]) =>
+    `<div class="meta" style="margin-top:8px">${esc(txt)}</div><div style="white-space:pre-wrap">${esLink(fila[k]) ? `<a href="${esc(fila[k])}" target="_blank" rel="noopener">${esc(fila[k])}</a>` : esc(fila[k])}</div>`).join('');
+  const editar = yo.rol !== 'editor' ? `<p><a href="#/marca/${esc(cid)}">Editar marca, productos y avatares</a></p>` : '';
+  if (!m && !prods.length && !avs.length) return editar && `<div class="card aviso">Este cliente aún no tiene marca, productos ni avatares. ${editar}</div>`;
+  return `<details class="card" ${yo.rol === 'editor' ? 'open' : ''}><summary><b>Marca, productos y avatares</b></summary>
+    ${m ? datos('marcas', m) : ''}
+    ${prods.map(x => `<h3 style="margin:18px 0 0">${esc(x.nombre)}</h3>${datos('productos', x)}`).join('')}
+    ${avs.length ? `<div class="cab" style="margin-top:18px">Avatares</div>${avs.map(a => `<div class="fila" style="margin-top:10px">${foto(a)}<b>${esc(a.nombre)}</b></div>${datos('avatares', a)}`).join('')}` : ''}
+    ${editar}</details>`;
 };
 
 P.correcciones = () => {
@@ -297,7 +348,7 @@ P.usuarios = () => {
     <p><button>Crear usuario</button></p></form>
   <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Órdenes activas</th><th>Videos entregados</th></tr>${users.map(u => {
     const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id);
-    return `<tr><td>${esc(u.nombre)}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td></tr>`;
+    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td></tr>`;
   }).join('')}</table></div>`;
 };
 
@@ -322,7 +373,7 @@ function pintar() {
   nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
     : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
       <div class="cab-nav">Revisiones</div>${item(['guiones', 'Revisar guiones', guionesPorRevisar()])}${item(['revisar', 'Revisar videos', porRevisar()])}
-      <div class="cab-nav">Cuenta</div>${[['clave', 'Contraseña'], ['salir', 'Salir']].map(item).join('')}
+      <div class="cab-nav">Cuenta</div>${[['marca', 'Tu marca'], ['clave', 'Contraseña'], ['salir', 'Salir']].map(item).join('')}
       <div class="yo">${esc(yo.nombre)}<small>${esc(yo.email)}</small></div>`;
   dibujarMarcas();
   $('#msgs')?.scrollTo(0, 1e9);
@@ -387,6 +438,11 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
+  if (a === 'eliminar') {
+    if (!el.dataset.seguro) { el.dataset.seguro = 1; el.textContent = 'Toca otra vez para eliminar'; return; }
+    if (ok(await sb.from(el.dataset.tabla).delete().eq('id', +el.dataset.id))) { avisar('Eliminado'); await cargarTodo(); }
+    return;
+  }
   if (a === 'enviar-guiones') {
     const p = pedido(el.dataset.id), ids = porEnviar(p).map(v => v.id);
     if (ok(await sb.from('videos').update({guion_estado: 'por revisar'}).in('id', ids))) {
@@ -423,11 +479,14 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', async e => {
   const el = e.target, c = el.dataset.campo; if (!c) return;
-  if (c === 'dialogo' || c === 'visual') vid(el.dataset.v)[c] = el.value;
-  const r = c === 'dialogo' || c === 'visual'
-    ? await sb.from('videos').update({[c]: el.value}).eq('id', +el.dataset.v)
-    : await sb.from('pedidos').update({[c]: el.type === 'checkbox' ? el.checked : (el.value || null)}).eq('id', +el.dataset.id);
-  if (ok(r)) (c === 'dialogo' || c === 'visual') ? pintarSinPerderFoco() : cargarTodo();
+  if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
+    const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
+    vid(el.dataset.v)[c] = val;
+    if (ok(await sb.from('videos').update({[c]: val}).eq('id', +el.dataset.v))) pintarSinPerderFoco();
+    return;
+  }
+  const r = await sb.from('pedidos').update({[c]: el.type === 'checkbox' ? el.checked : (el.value || null)}).eq('id', +el.dataset.id);
+  if (ok(r)) cargarTodo();
 });
 
 document.addEventListener('submit', async e => {
@@ -452,6 +511,11 @@ document.addEventListener('submit', async e => {
     if (f === 'nueva') {
       const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: $('#brief').value});
       if (ok(r)) { location.hash = '#/orden/' + r.data; await cargarTodo(); }
+    }
+    if (f in CAMPOS) {
+      const fila = {...Object.fromEntries(new FormData(e.target)), cliente_id: e.target.dataset.cliente}, id = e.target.dataset.id;
+      const r = f === 'marcas' ? await sb.from(f).upsert(fila) : id ? await sb.from(f).update(fila).eq('id', +id) : await sb.from(f).insert(fila);
+      if (ok(r)) { avisar('Guardado'); await cargarTodo(); }
     }
     if (f === 'usuario') {
       const {error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), password: $('#up').value, rol: $('#ur').value}});
