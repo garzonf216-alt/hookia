@@ -204,7 +204,7 @@ P.orden = id => {
     <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${PLANES[p.plan].precio})</label></div>` : ''}
   ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
   <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
-  ${fichaMarca(p.cliente_id)}
+  ${fichaMarca(p)}
   <datalist id="tipos">${TIPOS.map(t => `<option value="${t}">`).join('')}</datalist>
   ${p.videos.map(v => video(p, v)).join('')}`;
 };
@@ -275,16 +275,20 @@ P.marca = id => {
   <div class="card"><div class="cab">Marca y directivas de producción</div>${formulario('marcas', cid, db.marcas[cid])}</div>
   ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}`;
 };
-const fichaMarca = cid => {
-  const m = db.marcas[cid], prods = db.productos.filter(x => x.cliente_id === cid), avs = db.avatares.filter(x => x.cliente_id === cid);
-  const datos = (t, fila) => CAMPOS[t].filter(([k]) => fila[k] && !['nombre', 'foto'].includes(k)).map(([k, txt]) =>
-    `<div class="meta" style="margin-top:8px">${esc(txt)}</div><div style="white-space:pre-wrap">${esLink(fila[k]) ? `<a href="${esc(fila[k])}" target="_blank" rel="noopener">${esc(fila[k])}</a>` : esc(fila[k])}</div>`).join('');
+// Ficha compacta: marca en dos columnas y solo el producto y avatar que usan los videos de la orden.
+const fichaMarca = p => {
+  const cid = p.cliente_id, m = db.marcas[cid];
+  const usados = k => new Set(p.videos.map(v => v[k]).filter(Boolean));
+  const de = (t, k) => { const xs = db[t].filter(x => x.cliente_id === cid), u = usados(k); return u.size ? xs.filter(x => u.has(x.id)) : xs; };
+  const prods = de('productos', 'producto_id'), avs = de('avatares', 'avatar_id');
+  const datos = (t, fila) => `<div class="dos">${CAMPOS[t].filter(([k]) => fila[k] && !['nombre', 'foto'].includes(k)).map(([k, txt]) =>
+    `<div><div class="meta" style="margin-top:8px">${esc(txt)}</div><div style="white-space:pre-wrap">${esLink(fila[k]) ? `<a href="${esc(fila[k])}" target="_blank" rel="noopener">${esc(fila[k])}</a>` : esc(fila[k])}</div></div>`).join('')}</div>`;
   const editar = yo.rol !== 'editor' ? `<p><a href="#/marca/${esc(cid)}">Editar marca, productos y avatares</a></p>` : '';
   if (!m && !prods.length && !avs.length) return editar && `<div class="card aviso">Este cliente aún no tiene marca, productos ni avatares. ${editar}</div>`;
   return `<details class="card" ${yo.rol === 'editor' ? 'open' : ''}><summary><b>Marca, productos y avatares</b></summary>
     ${m ? datos('marcas', m) : ''}
     ${prods.map(x => `<h3 style="margin:18px 0 0">${esc(x.nombre)}</h3>${datos('productos', x)}`).join('')}
-    ${avs.length ? `<div class="cab" style="margin-top:18px">Avatares</div>${avs.map(a => `<div class="fila" style="margin-top:10px">${foto(a)}<b>${esc(a.nombre)}</b></div>${datos('avatares', a)}`).join('')}` : ''}
+    ${avs.map(a => `<div class="fila" style="margin-top:18px">${foto(a)}<div><b>${esc(a.nombre)}</b><div class="meta">${CAMPOS.avatares.filter(([k]) => a[k] && !['nombre', 'foto'].includes(k)).map(([k]) => esc(a[k])).join(' · ')}</div></div></div>`).join('')}
     ${editar}</details>`;
 };
 
