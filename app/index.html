@@ -451,14 +451,28 @@ function login() {
     <label for="le">Correo</label><input id="le" type="email" required autocomplete="email">
     <label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">
     <p><button style="width:100%">Entrar</button></p>
-    <p class="meta">¿No tienes cuenta? Escríbenos a crea@hookia.co y te la creamos.</p></form>`;
+    <p class="meta">¿No tienes cuenta? Escríbenos a crea@hookia.co y te la creamos.</p>
+    <p class="meta"><a href="/legal.html#terminos" target="_blank">Términos</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a></p></form>`;
+}
+
+const LEGAL = '2026-12-14'; // súbela al cambiar legal.html y todos vuelven a aceptar
+function pedirAceptacion() {
+  $('#nav').hidden = true;
+  $('#app').innerHTML = `<h2>Antes de continuar</h2>
+  <form class="card" data-form="aceptar" style="max-width:420px;margin:0 auto">
+    <p><label><input type="checkbox" required style="width:auto;display:inline;margin:0 8px 0 0"> Acepto los <a href="/legal.html#terminos" target="_blank">términos y condiciones</a></label></p>
+    <p><label><input type="checkbox" required style="width:auto;display:inline;margin:0 8px 0 0"> Autorizo el tratamiento de mis datos según la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a></label></p>
+    <p><button style="width:100%">Continuar</button></p></form>`;
 }
 
 async function entrarCon(user) {
   const r = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
   if (!r.data) { await sb.auth.signOut(); avisar('Tu usuario no tiene perfil todavía. Pídele al admin que lo cree.'); return pintar(); }
+  // Si la consulta falla (tabla aún sin crear) no bloquea la entrada.
+  const ac = await sb.from('aceptaciones').select('version').eq('usuario_id', user.id).eq('version', LEGAL);
+  if (ac.data && !ac.data.length) return pedirAceptacion();
   yo = r.data;
-  let t; // recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
+  let t;// recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
   sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, () => {
     clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
   }).subscribe();
@@ -535,6 +549,10 @@ document.addEventListener('submit', async e => {
       const r = await sb.auth.signInWithPassword({email: $('#le').value.trim(), password: $('#lp').value});
       if (r.error) return avisar('Correo o contraseña incorrectos');
       return await entrarCon(r.data.user);
+    }
+    if (f === 'aceptar') {
+      if (!ok(await sb.rpc('aceptar_terminos', {p_version: LEGAL}))) return;
+      return await entrarCon((await sb.auth.getSession()).data.session.user);
     }
     if (f === 'clave') {
       if ($('#c1').value !== $('#c2').value) return avisar('Las contraseñas no coinciden');
