@@ -450,9 +450,11 @@ P.ganancias = () => {
     <table><tr><th>Cliente</th><th>Video</th><th>Estrellas</th><th>Aprobado</th></tr>${xs.map(v => `<tr><td>${esc(v.cliente)}</td><td>#${v.n}</td><td class="ok">${estrellas(v.estrellas)}</td><td>${v.aprobado ? new Date(v.aprobado).toLocaleDateString('es') : '—'}</td></tr>`).join('')}</table></details>`).join('') || '<div class="vacio">Cuando el cliente apruebe tus videos, aquí verás lo que ganas.</div>'}`;
 };
 
+// Casilla que muestra u oculta los campos de contraseña indicados (ids separados por espacio).
+const verClave = ids => `<label class="fila" style="margin-top:8px;cursor:pointer"><input type="checkbox" data-ver="${ids}" style="width:auto"> Mostrar contraseña</label>`;
 P.clave = () => `<h2>Cambiar contraseña</h2><form class="card" data-form="clave" style="max-width:420px">
   <label for="c1">Nueva contraseña (8 caracteres o más)</label><input id="c1" type="password" minlength="8" required autocomplete="new-password">
-  <label for="c2">Repítela</label><input id="c2" type="password" minlength="8" required autocomplete="new-password">
+  <label for="c2">Repítela</label><input id="c2" type="password" minlength="8" required autocomplete="new-password">${verClave('c1 c2')}
   <p><button>Guardar</button></p></form>`;
 
 // ---------- pintar ----------
@@ -511,7 +513,7 @@ function login() {
   $('#app').innerHTML = `<h1>Entra a tu <span class="ok">Studio</span></h1>
   <form class="card" data-form="login" style="max-width:420px;margin:0 auto">
     <label for="le">Correo</label><input id="le" type="email" required autocomplete="email">
-    <label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">
+    <label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">${verClave('lp')}
     <p><button style="width:100%">Entrar</button></p>
     <p class="meta">¿No tienes cuenta? Escríbenos a crea@hookia.co y te la creamos.</p>
     <p class="meta"><a href="/legal.html#terminos" target="_blank">Términos</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a></p></form>`;
@@ -600,6 +602,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', async e => {
   const el = e.target, c = el.dataset.campo;
   if (el.dataset.filtro) { filtro[el.dataset.filtro] = el.value; return pintar(); }
+  if (el.dataset.ver) return el.dataset.ver.split(' ').forEach(id => { $('#' + id).type = el.checked ? 'text' : 'password'; });
   if (!c) return;
   if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
     const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
