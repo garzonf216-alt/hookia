@@ -101,6 +101,8 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
  body.lateral nav{top:auto;bottom:16px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 20px);flex-direction:row;border-radius:18px;border-width:1px;padding:8px}
  body.lateral nav .cab-nav,body.lateral nav .yo{display:none}body.lateral nav .btn{margin:0}}
 .avatar{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#1a1a1a}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}.cat .card{padding:10px;margin:0;border-radius:16px}
+.cat img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#fff;display:block;margin-bottom:8px}.cat button,.cat .ok{width:100%;margin-top:8px;display:block;text-align:center}
 .hoja{background:#fff;color:#111;padding:40px;border-radius:14px;max-width:860px;margin:0 auto;font-size:14px}
 .hoja h1,.hoja h2,.hoja h3,.hoja b{color:#111}.hoja h1{margin:0;font-size:30px}.hoja h2{border-top:1px solid #ddd;padding-top:16px;margin-top:24px;font-size:18px}
 .hoja .meta{color:#666}.hoja a{color:#111}.hoja .guion{background:#f4f4f4;color:#111;border-color:#e2e2e2}
@@ -114,6 +116,7 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
 <nav id="nav" hidden></nav>
 
 <script src="config.js"></script>
+<script src="catalogo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:189},Growth:{videos:10,precio:329},Mensual:{videos:20,precio:600}};
@@ -296,7 +299,25 @@ P.marca = id => {
   return `<h2 style="margin-bottom:4px">${yo.rol === 'cliente' ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h2>
   <p class="meta">Se llena una sola vez: el equipo de Hook.ia la usa en todos tus pedidos.</p>
   <div class="card"><div class="cab">Marca y directivas de producción</div>${formulario('marcas', cid, db.marcas[cid])}</div>
-  ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}`;
+  ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}
+  <p><a class="btn" href="#/catalogo/${esc(cid)}">Elegir del catálogo Hook.ia</a></p>`;
+};
+// Catálogo fijo de avatares (catalogo.js): elegir uno lo copia a los avatares de la marca.
+const FOTOS = 'https://hookia.co/app/avatares/'; // link fijo: el brief y el editor lo abren desde cualquier lado
+let filtro = {g: '', e: ''};
+P.catalogo = id => {
+  const cid = yo.rol === 'cliente' ? yo.id : id;
+  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.inicio();
+  const elegidos = new Set(db.avatares.filter(a => a.cliente_id === cid).map(a => a.foto));
+  const sel = (k, t, ops) => `<div><label for="f${k}">${t}</label><select id="f${k}" data-filtro="${k}"><option value="">Todos</option>${ops.map(o => `<option ${filtro[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+  const xs = CATALOGO.filter(a => (!filtro.g || a.g === filtro.g) && (!filtro.e || a.e === filtro.e));
+  return `<p><a href="#/marca/${esc(cid)}">← Volver a ${yo.rol === 'cliente' ? 'tu marca' : 'la marca de ' + esc(nombre(cid))}</a></p>
+  <h2 style="margin-bottom:4px">Catálogo de avatares Hook.ia</h2>
+  <p class="meta">Elige los avatares que quieres en tus videos. La ropa, el lugar y el producto se adaptan a cada pedido.</p>
+  <div class="fila" style="align-items:flex-end">${sel('g', 'Género', ['Mujer', 'Hombre'])}${sel('e', 'Edad', ['18–25', '26–35', '36–50', '51+'])}<span class="meta">${xs.length} avatares</span></div>
+  <div class="cat">${xs.map(a => `<div class="card"><img src="avatares/${a.f}" alt="Avatar ${esc(a.n)}" loading="lazy"><b>${esc(a.n)}</b>
+    <div class="meta">${esc([a.g, a.e + ' años', a.d].filter(Boolean).join(' · '))}</div>
+    ${elegidos.has(FOTOS + a.f) ? '<span class="ok">✓ Elegido</span>' : `<button data-act="elegir-avatar" data-f="${a.f}" data-cliente="${esc(cid)}">Elegir</button>`}</div>`).join('')}</div>`;
 };
 // Productos o avatares que usan los videos de la orden (todos los del cliente si aún no se eligió ninguno).
 const usadosEn = (p, t, k) => { const xs = db[t].filter(x => x.cliente_id === p.cliente_id), u = new Set(p.videos.map(v => v[k]).filter(Boolean)); return u.size ? xs.filter(x => u.has(x.id)) : xs; };
@@ -445,7 +466,7 @@ function pintar() {
   const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
     ['ganancias', 'Ganancias'], ...(yo.rol === 'admin' ? [['nueva', '+ Pedido'], ['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
   nav.hidden = false;
-  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
+  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) || (k === 'marca' && pag === 'catalogo') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
   document.body.classList.toggle('lateral', yo.rol === 'cliente');
   nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
     : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
@@ -543,6 +564,12 @@ document.addEventListener('click', async e => {
     }
     return;
   }
+  if (a === 'elegir-avatar') {
+    const x = CATALOGO.find(c => c.f === el.dataset.f); el.disabled = true;
+    const r = await sb.from('avatares').insert({cliente_id: el.dataset.cliente, nombre: x.n, genero: x.g, edad: x.e + ' años', foto: FOTOS + x.f});
+    if (ok(r)) { avisar(`${x.n} quedó en los avatares de la marca`); await cargarTodo(); } else el.disabled = false;
+    return;
+  }
   const v = vid(el.dataset.v); if (!v) return;
   if (a === 'marcar') { dibujando = dibujando === v.id ? null : v.id; return pintar(); }
   if (a === 'borrar') { delete borrador[v.id]; return pintar(); }
@@ -571,7 +598,9 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', async e => {
-  const el = e.target, c = el.dataset.campo; if (!c) return;
+  const el = e.target, c = el.dataset.campo;
+  if (el.dataset.filtro) { filtro[el.dataset.filtro] = el.value; return pintar(); }
+  if (!c) return;
   if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
     const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
     vid(el.dataset.v)[c] = val;
