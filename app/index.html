@@ -552,6 +552,7 @@ document.addEventListener('click', async e => {
     const url = $(`[data-url][data-v="${v.id}"]`).value.trim();
     if (!/^https?:\/\//.test(url)) return avisar('Pega un link que empiece con http');
     r = await sb.rpc('entregar_video', {p_video: v.id, p_url: url, p_nota: $(`[data-nota][data-v="${v.id}"]`).value.trim()});
+    if (!r.error) sb.functions.invoke('avisar-entrega', {body: {video: v.id}}); // correo al cliente; si falla, el video igual queda entregado
   }
   if (a === 'aprobar-guion') r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: true});
   if (a === 'cambio-guion') {
@@ -614,9 +615,9 @@ document.addEventListener('submit', async e => {
       if (ok(r)) { avisar('Guardado'); await cargarTodo(); }
     }
     if (f === 'usuario') {
-      const {error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), password: $('#up').value, rol: $('#ur').value}});
+      const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), password: $('#up').value, rol: $('#ur').value}});
       if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || error.message); }
-      avisar('Usuario creado. Pásale su correo y contraseña; puede cambiarla en "Contraseña".');
+      avisar(data?.correo ? 'Usuario creado. Le llegó un correo con sus datos de acceso.' : 'Usuario creado, pero no se pudo enviar el correo: pásale su correo y contraseña a mano.');
       await cargarTodo();
     }
   } finally { btn.disabled = false; }
