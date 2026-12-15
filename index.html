@@ -181,6 +181,10 @@ nav .btn{padding:11px 18px;font-size:14px;border-radius:12px}
 
 .plans .plan{padding-top:60px}
 .badge{position:absolute;top:28px;left:24px;font-size:13px;font-weight:700;color:var(--lime)}
+.countdown{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;margin-top:22px;padding:10px 18px;border:1px solid var(--lime);border-radius:999px;font-size:14px;font-weight:600}
+.countdown b{color:var(--lime);font-family:var(--head);font-variant-numeric:tabular-nums}
+.price s{display:block;font-size:18px;color:var(--gray);font-weight:500;margin-bottom:6px}
+.nopromo,.promo-end .promo{display:none}.promo-end .nopromo{display:inline}
 
 .plan h3{font-size:21px}
 .plan .desc{color:var(--gray);font-size:14px;margin-top:6px}
@@ -343,6 +347,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
  <div class="wrap">
   <div class="rv" style="text-align:center">
    <h2>Empieza pequeño.<br>Escala cuando <span class="hl">funcione</span>.</h2>
+   <p class="countdown promo" role="timer">Oferta de fin de año: −15% en Starter y Growth · termina en <b id="cd">--</b></p>
   </div>
   <div class="plans">
    <div class="plan rv">
@@ -352,18 +357,18 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el video de prueba de $49">Pedir prueba</a>
    </div>
    <div class="plan rv">
-    <span class="badge alt">Lanzamiento · 10 cupos</span>
+    <span class="badge alt promo">−15% hasta el 1 de enero</span>
     <h3>Starter</h3><p class="desc">Para empezar a pautar con varios anuncios.</p>
-    <div class="price">$189 <small>USD</small></div>
+    <div class="price"><span class="promo"><s>$189</s>$159</span><span class="nopromo">$189</span> <small>USD</small></div>
     <ul><li>5 videos × 3 ganchos = <b style="color:#fff">15 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>Vertical u horizontal, a elección por video</li><li>Entrega en 72 h</li><li>3 rondas de cambios</li></ul>
-    <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Starter de $189 (5 videos)">Quiero Starter</a>
+    <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Starter (5 videos)">Quiero Starter</a>
    </div>
    <div class="plan star rv">
     <span class="badge">Más popular</span>
     <h3>Growth</h3><p class="desc">Para probar en serio y encontrar tu ganador.</p>
-    <div class="price">$329 <small>USD</small></div>
+    <div class="price"><span class="promo"><s>$329</s>$279</span><span class="nopromo">$329</span> <small>USD</small></div>
     <ul><li>10 videos × 3 ganchos = <b style="color:#fff">30 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>Vertical u horizontal, a elección por video</li><li>Entrega en 72 h</li><li><b style="color:#fff">3 rondas de cambios</b></li></ul>
-    <a class="btn wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Growth de $329 (10 videos)">Quiero Growth</a>
+    <a class="btn wa" href="#" data-msg="Hola Hook.ia, quiero el paquete Growth (10 videos)">Quiero Growth</a>
    </div>
    <div class="plan rv">
     <h3>Personalizado</h3><p class="desc">Elige la cantidad de videos que quieras.</p>
@@ -441,6 +446,15 @@ document.querySelectorAll("a.wa").forEach(a => {
   a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.msg || MSG)}`;
   a.target = "_blank"; a.rel = "noopener";
 });
+// Oferta de fin de año: cuenta regresiva; al vencer vuelven los precios normales.
+const FIN = new Date("2027-01-01T00:00:00-05:00");
+(function tick(){
+  const ms = FIN - Date.now();
+  if (ms <= 0) return document.getElementById("precios").classList.add("promo-end");
+  const d = Math.floor(ms/864e5), h = Math.floor(ms/36e5)%24, m = Math.floor(ms/6e4)%60, s = Math.floor(ms/1e3)%60;
+  document.getElementById("cd").textContent = `${d}d ${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
+  setTimeout(tick, 1000);
+})();
 document.getElementById("y").textContent = new Date().getFullYear();
 // El botón flotante se esconde cuando ya se ve el botón final, para no taparlo.
 new IntersectionObserver(([e]) => document.querySelector(".wa-float").classList.toggle("off", e.isIntersecting)).observe(document.querySelector(".final .btn"));
