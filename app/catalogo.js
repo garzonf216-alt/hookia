@@ -79,7 +79,6 @@ const CATALOGO = [
 {"f": "a77.jpg", "n": "Miguel", "g": "Hombre", "e": "26–35", "d": "Con lentes"},
 {"f": "a78.jpg", "n": "Bruno", "g": "Hombre", "e": "26–35", "d": "Pelo largo"},
 {"f": "a79.jpg", "n": "Gustavo", "g": "Hombre", "e": "36–50", "d": "Talla grande"},
-{"f": "a80.jpg", "n": "Noelia", "g": "Mujer", "e": "26–35", "d": "Silla de ruedas"},
 {"f": "a81.jpg", "n": "Irene", "g": "Mujer", "e": "26–35", "d": "Talla grande"},
 {"f": "a82.jpg", "n": "Marta", "g": "Mujer", "e": "18–25", "d": "Pecas"},
 {"f": "a83.jpg", "n": "Pilar", "g": "Mujer", "e": "36–50", "d": "Mamá real"},
