@@ -118,6 +118,11 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
 <script>
 const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:189},Growth:{videos:10,precio:329},Mensual:{videos:20,precio:600}};
 const RONDAS = 3, HOOKS = 3;
+const TARIFA_EDITOR = 8; // USD por video aprobado; shortcut: igual para todos, pasar a perfiles.tarifa si cambia por editor
+const HERRAMIENTAS = [['Higgsfield', 'https://higgsfield.ai'], ['Kling', 'https://app.klingai.com/global/'], ['Veo / Flow', 'https://labs.google/fx/es/tools/flow'], ['HeyGen', 'https://app.heygen.com/projects'], ['ElevenLabs', 'https://elevenlabs.io/app'], ['Submagic', 'https://app.submagic.co'], ['Claude', 'https://claude.ai']];
+const estrellas = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+const promedio = vs => { const c = vs.filter(v => v.estrellas); return c.length ? (c.reduce((s, v) => s + v.estrellas, 0) / c.length).toFixed(1) : '—'; };
+const guionesTxt = p => p.videos.filter(v => v.dialogo || v.visual).map(v => `VIDEO ${v.n}${v.tipo ? ' - ' + v.tipo : ''}\nDIÁLOGO:\n${v.dialogo}\nVISUAL:\n${v.visual}`).join('\n\n');
 const ROL = {admin: 'Admin', editor: 'Editor', cliente: 'Cliente'};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -177,7 +182,15 @@ const P = {};
 
 P.inicio = () => {
   const act = db.pedidos.filter(p => estado(p) !== 'Aprobado');
+  const marca = db.marcas[yo.id], deCli = t => db[t].filter(x => x.cliente_id === yo.id), vids = db.pedidos.flatMap(p => p.videos);
+  const pasos = [['Llena tu marca', !!marca, '#/marca'], ['Agrega un producto', deCli('productos').length > 0, '#/marca'], ['Agrega un avatar', deCli('avatares').length > 0, '#/marca'],
+    ['Haz tu primer pedido', db.pedidos.length > 0, '#/nueva'], ['Aprueba tu primer guion', vids.some(v => v.guion_estado === 'aprobado'), '#/guiones'], ['Aprueba tu primer video', vids.some(v => v.estado === 'aprobado'), '#/revisar']];
+  const hechos = pasos.filter(x => x[1]).length;
   return `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1>
+  ${yo.rol !== 'cliente' ? `<div class="fila" style="justify-content:center;margin-bottom:16px"><span class="meta">Herramientas</span>${HERRAMIENTAS.map(([n, u]) => `<a class="tag" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>` : ''}
+  ${yo.rol === 'cliente' && hechos < pasos.length ? `<details class="card" open><summary class="fila"><b>Primeros pasos</b><span class="meta">${hechos}/${pasos.length} completados</span></summary>
+    <div class="barra"><i class="b-ok" style="width:${hechos / pasos.length * 100}%"></i></div>
+    ${pasos.map(([t, hecho, url]) => `<p style="margin:10px 0 0">${hecho ? `<span class="ok">✓</span> <s class="meta">${t}</s>` : `○ <a href="${url}">${t}</a>`}</p>`).join('')}</details>` : ''}
   ${yo.rol !== 'cliente' ? `<div class="card aviso"><div class="cab">Recordatorio de hoy</div><b>Siempre hay que contestarle al cliente</b>: no debe pasar más de 1 día sin respuesta (salvo fin de semana).</div>` : ''}
   <div class="kpis">
     <a class="card" href="#/ordenes"><span class="cab">Órdenes activas</span><b>${act.length}</b></a>
@@ -203,7 +216,9 @@ P.orden = id => {
   const admin = yo.rol === 'admin';
   return `<div class="fila"><h2 style="margin:0">${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</h2>${tag(estado(p))}</div>
   <p class="meta">#${p.id} · Plan ${esc(p.plan)} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega <span class="${plazo(p)[0]}">${esc(p.entrega)}</span> · Editor: ${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</p>
-  <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/brief/${p.id}">Brief en PDF</a><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a></div>
+  <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/brief/${p.id}">Brief en PDF</a><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a>
+    ${yo.rol !== 'cliente' && guionesTxt(p) ? `<button class="sec" data-act="copiar" data-txt="${esc(guionesTxt(p))}">Copiar todos los guiones</button>
+    <a class="btn sec" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(`Ayúdame a producir estos videos UGC con IA para ${p.producto} (formato ${p.formato}). Dame los prompts de imagen y video para cada escena.\n\nBRIEF:\n${p.brief}\n\n${guionesTxt(p)}`.slice(0, 6000))}">Enviar a Claude</a>` : ''}</div>
   ${admin ? `<div class="card"><div class="cab">Gestión</div><div class="dos">
     <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
     <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
@@ -246,14 +261,14 @@ const video = (p, v) => {
       <label for="n${v.id}">Nota para el cliente (opcional)</label><input id="n${v.id}" data-nota ${key}>
       <p><button class="vio" data-act="subir" ${key}>${v.estado === 'corrección' ? 'Corrección lista' : 'Entregar video'}</button></p></div>` : '';
   const puedeMarcar = !!preview(v.url, p.formato);
-  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila" style="margin-top:12px"><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (v.correcciones.length < RONDAS ? `
+  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila" style="margin-top:12px"><label for="es${v.id}" style="margin:0">¿Qué tal quedó?</label><select id="es${v.id}" data-estrellas ${key} style="width:auto">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${estrellas(n)}</option>`).join('')}</select><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (v.correcciones.length < RONDAS ? `
     <div class="card" style="margin:12px 0 0;border-style:dashed"><div class="cab">Pedir corrección (${RONDAS - v.correcciones.length} ronda(s) restante(s))</div>
     ${puedeMarcar ? `<div class="fila"><button class="sec" data-act="marcar" ${key}>${dibujando === v.id ? 'Listo, terminar marca' : '✏ Marcar en el video'}</button>${borrador[v.id]?.length ? `<button class="sec" data-act="borrar" ${key}>Borrar marca</button>` : ''}<input data-seg ${key} placeholder="Segundo (ej. 0:12)" aria-label="Segundo del video" style="width:170px"></div>
     <p class="meta">Pausa el video donde está el detalle, pulsa "Marcar" y encierra con el mouse o el dedo lo que hay que cambiar.</p>` : ''}
     <input data-corr ${key} placeholder="¿Qué hay que corregir?" aria-label="Corrección del video ${v.n}">
     <p><button data-act="corregir" ${key}>Enviar corrección</button></p></div>` : '<p class="meta">Ya usaste las 3 rondas de este video.</p>') : '';
   return `<div class="card">
-    <div class="fila"><b>Video ${v.n}</b>${tag(v.estado === 'pendiente' && v.guion_estado !== 'aprobado' ? 'Esperando guion' : {pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
+    <div class="fila"><b>Video ${v.n}</b>${tag(v.estado === 'pendiente' && v.guion_estado !== 'aprobado' ? 'Esperando guion' : {pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}${v.estrellas ? `<span class="ok" title="${v.estrellas} de 5">${estrellas(v.estrellas)}</span>` : ''}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
     ${v.url ? preview(v.url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
     ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => { const m = (v.marcas || [])[i]; return `<div class="hist"><div class="fila"><span class="meta">Corrección ${i + 1}${m?.t ? ` · en ${esc(m.t)}` : ''}</span><span class="sp"></span>${m?.trazos?.length && v.url ? `<button class="sec" data-act="ver" data-i="${i}" ${key}>${marcaVisible(v) === i ? 'Ocultar marca' : 'Ver marca en el video'}</button>` : ''}</div><div>${esc(c)}</div></div>`; }).join('')}` : ''}
     ${asignar}${guion}${esperar}${subir}${revisar}</div>`;
@@ -382,10 +397,36 @@ P.usuarios = () => {
     <div><label for="up">Contraseña inicial (8+ caracteres; pásasela a la persona)</label><input id="up" required minlength="8" autocomplete="new-password"></div>
     <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
     <p><button>Crear usuario</button></p></form>
-  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Órdenes activas</th><th>Videos entregados</th></tr>${users.map(u => {
+  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th></tr>${users.map(u => {
     const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id);
-    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td></tr>`;
+    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td><td>${u.rol === 'editor' ? promedio(suyos.flatMap(p => p.videos)) : '—'}</td></tr>`;
   }).join('')}</table></div>`;
+};
+
+// Liquidación: cada video aprobado suma TARIFA_EDITOR al mes en que se aprobó.
+const mes = d => new Date(d).toLocaleDateString('es', {month: 'long', year: 'numeric'}).replace(/^./, c => c.toUpperCase());
+const videosDe = eid => db.pedidos.filter(p => p.editor_id === eid).flatMap(p => p.videos.map(v => ({...v, cliente: nombre(p.cliente_id)})));
+P.ganancias = () => {
+  if (yo.rol === 'cliente') return P.inicio();
+  if (yo.rol === 'admin') {
+    const este = mes(new Date());
+    return `<h2>Ganancias de editores</h2><p class="meta">$${TARIFA_EDITOR} USD por video aprobado por el cliente.</p>
+    <div class="card" style="overflow-x:auto"><table><tr><th>Editor</th><th>Aprobados este mes</th><th>A pagar este mes</th><th>Total aprobados</th><th>Estrellas</th></tr>${editores().map(u => {
+      const vs = videosDe(u.id), ap = vs.filter(v => v.estado === 'aprobado'), mesAp = ap.filter(v => v.aprobado && mes(v.aprobado) === este);
+      return `<tr><td>${esc(u.nombre)}</td><td>${mesAp.length}</td><td class="ok">$${mesAp.length * TARIFA_EDITOR}</td><td>${ap.length}</td><td>${promedio(vs)}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="vacio">Aún no hay editores.</td></tr>'}</table></div>`;
+  }
+  const vs = videosDe(yo.id), ap = vs.filter(v => v.estado === 'aprobado'), este = mes(new Date());
+  const meses = Object.entries(ap.reduce((a, v) => ((a[v.aprobado ? mes(v.aprobado) : 'Antes de las estrellas'] ??= []).push(v), a), {}));
+  const enCamino = vs.filter(v => ['entregado', 'corrección'].includes(v.estado)).length;
+  return `<h2>Ganancias</h2><p class="meta">${ap.length} videos aprobados · $${TARIFA_EDITOR} por video</p>
+  <div class="kpis">
+    <div class="card"><span class="cab">Este mes</span><b class="ok">$${(meses.find(([m]) => m === este)?.[1].length || 0) * TARIFA_EDITOR}</b></div>
+    <div class="card"><span class="cab">Total acumulado</span><b>$${ap.length * TARIFA_EDITOR}</b></div>
+    <div class="card"><span class="cab">Por aprobar</span><b class="hoy">$${enCamino * TARIFA_EDITOR}</b><span class="meta">${enCamino} video(s) entregados</span></div>
+    <div class="card"><span class="cab">Estrellas de clientes</span><b>${promedio(vs)}</b></div></div>
+  ${meses.map(([m, xs]) => `<details class="card" ${m === este ? 'open' : ''}><summary class="fila"><b>${esc(m)}</b><span class="sp"></span><b class="ok">$${xs.length * TARIFA_EDITOR}</b></summary>
+    <table><tr><th>Cliente</th><th>Video</th><th>Estrellas</th><th>Aprobado</th></tr>${xs.map(v => `<tr><td>${esc(v.cliente)}</td><td>#${v.n}</td><td class="ok">${estrellas(v.estrellas)}</td><td>${v.aprobado ? new Date(v.aprobado).toLocaleDateString('es') : '—'}</td></tr>`).join('')}</table></details>`).join('') || '<div class="vacio">Cuando el cliente apruebe tus videos, aquí verás lo que ganas.</div>'}`;
 };
 
 P.clave = () => `<h2>Cambiar contraseña</h2><form class="card" data-form="clave" style="max-width:420px">
@@ -402,7 +443,7 @@ function pintar() {
   $('#app').innerHTML = (P[pag] || P.inicio)(id); // antes del menú: abrir un chat lo marca como leído
   const leer = db.pedidos.filter(p => sinLeer(p) > 0).length, corr = pendientes().length;
   const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
-    ...(yo.rol === 'admin' ? [['nueva', '+ Pedido'], ['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
+    ['ganancias', 'Ganancias'], ...(yo.rol === 'admin' ? [['nueva', '+ Pedido'], ['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
   nav.hidden = false;
   const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
   document.body.classList.toggle('lateral', yo.rol === 'cliente');
@@ -517,7 +558,7 @@ document.addEventListener('click', async e => {
     const txt = $(`[data-cguion][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué cambiarías del guion');
     r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: false, p_txt: txt});
   }
-  if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true});
+  if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true, p_estrellas: +$(`[data-estrellas][data-v="${v.id}"]`).value});
   if (a === 'corregir') {
     const txt = $(`[data-corr][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué hay que corregir');
     const seg = $(`[data-seg][data-v="${v.id}"]`)?.value.trim().slice(0, 10) || '';
