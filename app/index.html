@@ -14,7 +14,7 @@
 <style>
 /* Mismo sistema que hookia.co (web/index.html) */
 :root{--lime:#C6FF00;--lime-d:#9fcc00;--ink:#070707;--ink2:#0E0E0E;--violet:#7B2FFF;--gray:#8d8d8d;--text:#e9e9e9;--card:#111;--line:rgba(255,255,255,.08);--head:'Space Grotesk',Inter,sans-serif;--rojo:#ff5c5c;--naranja:#ffa63d}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:Inter,'Helvetica Neue',Arial,sans-serif;background:var(--ink);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:110px}
 header{position:sticky;top:0;z-index:6;max-width:1180px;margin:14px auto 0;display:flex;align-items:center;gap:12px;height:62px;padding:0 10px 0 18px;border-radius:18px;background:rgba(14,14,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:700;font-size:23px;color:#fff;letter-spacing:-.04em;text-decoration:none}
@@ -60,19 +60,50 @@ button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 14px 40px -10px 
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.dos{grid-template-columns:1fr}}
 .guion{white-space:pre-wrap;background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:60px;color:#bdbdbd}
 .hist{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--ink2)}
-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;padding:8px;border-radius:18px;background:rgba(14,14,14,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);z-index:5;max-width:calc(100% - 20px);overflow-x:auto}
-nav a{position:relative;padding:10px 14px;border-radius:12px;color:#bbb;text-decoration:none;font-size:14px;white-space:nowrap}
-nav a:hover{color:#fff}
-nav a.on{background:var(--lime);color:#0B0B0B;font-weight:700}
-.badge{position:absolute;top:-2px;right:-2px;background:var(--violet);color:#fff;font-size:11px;border-radius:99px;padding:0 6px;font-weight:700}
-.chat{display:grid;grid-template-columns:320px 1fr;gap:14px;min-height:60vh}@media(max-width:800px){.chat{grid-template-columns:1fr}}
-.item{display:block;padding:12px;border-radius:14px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
-.item b{color:#fff}
-.item.on,.item:hover{background:rgba(255,255,255,.04)}.item.on{box-shadow:inset 3px 0 0 var(--lime)}
-.msgs{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px}
-.msg{max-width:75%;padding:9px 13px;border-radius:14px;background:#1a1a1a;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.yo{align-self:flex-end;background:var(--lime);color:#0B0B0B;border-color:var(--lime)}
-.msg small{display:block;font-size:11px;opacity:.65}
+nav{position:fixed;display:flex;gap:2px;background:rgba(12,12,12,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);z-index:5}
+nav a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#a8a8a8;text-decoration:none;font-size:14px;white-space:nowrap;transition:background .2s,color .2s}
+nav a:hover{color:#fff;background:rgba(255,255,255,.04)}
+nav a.on{background:rgba(198,255,0,.1);color:var(--lime);font-weight:600;box-shadow:inset 3px 0 0 var(--lime)}
+nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .btn svg{stroke-width:2.4}
+.badge{margin-left:auto;background:var(--violet);color:#fff;font-size:11px;line-height:18px;min-width:18px;text-align:center;border-radius:99px;padding:0 6px;font-weight:700}
+/* Chats estilo WhatsApp */
+.chat{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 72px);border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#0d0d0d}
+.lista{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:#101010}
+.lista h2{margin:20px 20px 14px}
+.buscar{width:auto;margin:0 14px 10px;border-radius:999px;padding:10px 18px;background:#1a1a1a;border:0}
+.pills{display:flex;gap:8px;padding:0 14px 10px}.pills button{padding:7px 14px;border-radius:999px;font-weight:500;background:#1a1a1a;color:#bbb;border:1px solid transparent}
+.pills button:hover{transform:none;box-shadow:none;color:#fff}.pills button.on{background:rgba(198,255,0,.1);color:var(--lime);border-color:rgba(198,255,0,.4)}
+.items{overflow-y:auto;flex:1}
+.item{display:flex;gap:12px;align-items:center;padding:12px 16px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.item:hover{background:rgba(255,255,255,.03)}.item.on{background:rgba(255,255,255,.06)}
+.item .txt{flex:1;min-width:0}.item .l1,.item .l2{display:flex;gap:8px;align-items:center}
+.item b{color:#fff;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .prev{flex:1;color:var(--gray);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .hora{margin-left:auto;font-size:12px;color:var(--gray);white-space:nowrap}.item.nuevo .hora{color:var(--lime)}
+.nleer{background:var(--lime);color:#0B0B0B;font-size:11px;font-weight:700;border-radius:99px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
+.av{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:#2a2a2a;color:#ddd;font:600 18px var(--head)}
+.conv{display:flex;flex-direction:column;min-height:0;min-width:0}.lista{min-width:0}
+.conv-cab{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#151515;border-bottom:1px solid var(--line)}
+.conv-cab .sp{display:none}.conv-cab>div{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.conv-cab .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.conv-cab .btn{padding:9px 14px;white-space:nowrap;font-size:13px}
+.conv-cab b{color:#fff;font-weight:500}.conv-cab .av{width:40px;height:40px;font-size:16px}
+.msgs{flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding:18px 7%;background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/22px 22px}
+.dia{align-self:center;margin:10px 0;padding:4px 12px;border-radius:8px;background:#1d1d1d;color:#aaa;font-size:12px}
+.msg{max-width:65%;padding:7px 10px 5px;border-radius:10px;background:#202020;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;font-size:15px;line-height:1.4}
+.msg.yo{align-self:flex-end;background:#4b23a8;color:#fff}
+.msg .autor{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}.r-cliente{color:var(--lime)}.r-editor{color:#b98cff}.r-admin{color:var(--naranja)}
+.msg .pie{float:right;margin:6px 0 0 12px;font-size:11px;color:rgba(255,255,255,.6);display:flex;gap:4px;align-items:center}
+.chk{letter-spacing:-3px;padding-right:3px;color:rgba(255,255,255,.6)}.chk.leido{color:#53bdeb}
+.escribir{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#151515;border-top:1px solid var(--line)}
+.escribir svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icono{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:#222!important;color:#fff;font-size:19px;cursor:pointer;padding:0;border:0}
+.icono:hover{transform:none;box-shadow:none;background:#2c2c2c!important}.grabando{background:var(--rojo)!important;animation:latir 1.2s infinite}
+@keyframes latir{50%{box-shadow:0 0 0 8px rgba(255,92,92,.25)}}
+.adj{display:block;max-width:280px;max-height:340px;border-radius:8px;margin:2px 0 4px;object-fit:cover}
+.msg audio{display:block;width:260px;max-width:100%;height:40px;margin:2px 0}
+.escribir input{flex:1;border-radius:999px;border:0;background:#222;padding:12px 18px}.escribir button{border-radius:999px;width:46px;height:46px;padding:0}
+@media(max-width:800px){.chat{grid-template-columns:minmax(0,1fr);height:calc(100vh - 190px);border-radius:16px}.chat.abierto .lista,.chat:not(.abierto) .conv{display:none}.msg{max-width:85%}.msgs{padding:14px}}
+.volver{display:none;font-size:22px;text-decoration:none;color:#fff}@media(max-width:800px){.volver{display:block}}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .roles button{display:block;padding:28px;text-align:left;background:linear-gradient(180deg,#121212,#0c0c0c);color:#fff;border:1px solid var(--line);border-radius:24px;font-family:var(--head);font-size:22px}
 .roles button:hover{border-color:rgba(198,255,0,.5);box-shadow:none}
@@ -89,17 +120,48 @@ summary{cursor:pointer;font-family:var(--head);color:#fff}
 .tel canvas.on{pointer-events:auto;cursor:crosshair;outline:2px dashed var(--lime);outline-offset:-2px}
 .t-Guion-aprobado{color:var(--lime);border-color:rgba(198,255,0,.35)}.t-Guion-por-aprobar{color:#fff;border-color:var(--violet)}.t-Cambios-en-el-guion{color:var(--rojo);border-color:rgba(255,92,92,.4)}
 .t-Por-revisar{background:#1e1e1e;color:var(--lime);border-color:rgba(198,255,0,.35)}
-/* Cliente: menú lateral como su panel en UGC Studio */
-body.lateral{padding-bottom:0;padding-left:250px}
-body.lateral header{margin:14px 14px 0}
-body.lateral nav{left:0;top:0;bottom:0;transform:none;width:250px;max-width:none;flex-direction:column;align-items:stretch;border-radius:0;border-width:0 1px 0 0;padding:20px 14px;gap:2px;overflow-y:auto}
-body.lateral nav .btn{margin:6px 0 14px}
-.cab-nav{font-size:12px;color:var(--gray);margin:18px 14px 6px;text-transform:uppercase;letter-spacing:.08em}
-nav .yo{margin-top:auto;padding:12px 14px;font-size:13px;color:#fff;border-top:1px solid var(--line)}
-nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:ellipsis}
-@media(max-width:800px){body.lateral{padding-left:0;padding-bottom:110px}
- body.lateral nav{top:auto;bottom:16px;left:50%;transform:translateX(-50%);width:auto;max-width:calc(100% - 20px);flex-direction:row;border-radius:18px;border-width:1px;padding:8px}
- body.lateral nav .cab-nav,body.lateral nav .yo{display:none}body.lateral nav .btn{margin:0}}
+/* Menú lateral para todos los roles (en el celular pasa a barra inferior) */
+body.lateral{padding-bottom:0;padding-left:260px;background:radial-gradient(900px 500px at 85% -10%,rgba(123,47,255,.09),transparent 60%),var(--ink)}
+body.lateral header{position:fixed;top:14px;right:14px;margin:0;height:auto;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.lateral header .logo,body.lateral header>.meta{display:none}
+body.lateral main{max-width:1240px;padding:36px 40px 60px}
+body.lateral h1{text-align:left;font-size:clamp(30px,3.4vw,42px);margin:0 0 4px}
+.bajada{margin:0 0 26px}
+nav{left:0;top:0;bottom:0;width:260px;flex-direction:column;align-items:stretch;border-width:0 1px 0 0;padding:20px 14px;overflow-y:auto}
+nav .logo{font-size:21px;padding:4px 10px 20px;background:none;box-shadow:none}nav .logo:hover{background:none}
+nav .logo img{width:28px;height:28px}nav .logo .meta{font:500 12px Inter,sans-serif;letter-spacing:0;align-self:flex-end;padding-bottom:3px}
+nav .btn{margin:0 0 14px;justify-content:flex-start;padding:11px 14px;color:#0B0B0B!important;background:var(--lime)!important;box-shadow:none!important}
+.cab-nav{font-size:11px;color:#666;margin:20px 12px 6px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+nav .yo{margin-top:auto;display:flex;gap:10px;align-items:center;padding:14px 10px 4px;font-size:13px;color:#fff;border-top:1px solid var(--line);min-width:0}
+nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),#4a17b0);color:#fff;font:700 14px var(--head)}
+@media(max-width:800px){body.lateral{padding-left:0;padding-bottom:96px}
+ body.lateral header{position:sticky;margin:10px 10px 0;height:56px;padding:0 10px 0 16px;background:rgba(14,14,14,.72);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+ body.lateral header .logo,body.lateral header>.meta{display:flex}
+ body.lateral main{padding:22px 16px}
+ /* Barra inferior tipo dock: solo iconos; el nombre sale como globo y el icono crece al pasar o tocar */
+ nav{top:auto;bottom:10px;left:10px;right:10px;width:auto;flex-direction:row;align-items:center;justify-content:space-between;border-radius:22px;border-width:1px;padding:8px;overflow:visible;background:rgba(20,20,22,.92)}
+ nav .cab-nav,nav .yo,nav .logo,nav a[href="#/clave"],nav a[href="#/salir"]{display:none}
+ body.lateral #cuenta{display:flex;gap:4px;margin-left:auto}#instalar[style*="inline-flex"]~#cuenta{margin-left:6px}
+ #cuenta a{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#bbb}#cuenta a:hover{background:#222;color:#fff}
+ #cuenta svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ nav a,nav .btn{flex:1 1 0;max-width:54px;min-width:0;height:48px;padding:0;margin:0;justify-content:center;border-radius:14px;transition:transform .18s,background .18s}
+ nav a:hover,nav a:focus-visible,nav a:active{transform:scale(1.3) translateY(-8px);background:#26262b;z-index:2}
+ nav .btn:hover,nav .btn:active{transform:scale(1.15) translateY(-4px)}
+ nav a>span:not(.badge){position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) scale(.77);transform-origin:bottom;background:#1d1d21;border:1px solid rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:500;padding:6px 11px;border-radius:9px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+ nav a:hover>span:not(.badge),nav a:focus-visible>span:not(.badge),nav a:active>span:not(.badge){opacity:1}
+ nav a.on{background:none;box-shadow:none;color:#b98cff}nav a.on:hover{background:#26262b}
+ nav a.on:after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#b98cff}
+ nav svg{width:21px;height:21px}
+ .badge{position:absolute;top:-5px;right:-3px;margin:0;background:var(--rojo);min-width:19px;line-height:19px;border:2px solid #141416;box-sizing:content-box}
+ .kpis{grid-template-columns:repeat(3,1fr);gap:8px}.kpis .card{padding:14px 12px;border-radius:18px}.kpis b{font-size:30px}.kpis .cab:before{display:none}}
+/* Detalles visuales */
+.card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+.orden,.kpis a{transition:border-color .25s,transform .25s}.orden:hover,.kpis a:hover{transform:translateY(-2px)}
+.kpis .card{position:relative;overflow:hidden}
+.kpis .card:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(198,255,0,.12),transparent 70%)}
+.tag:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin:auto 6px auto 0;opacity:.85}
+.t-Aprobado:before{background:#0B0B0B}
 .avatar{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#1a1a1a}
 .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}.cat .card{padding:10px;margin:0;border-radius:16px}
 .cat img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#fff;display:block;margin-bottom:8px}.cat button,.cat .ok{width:100%;margin-top:8px;display:block;text-align:center}
@@ -107,11 +169,44 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
 .hoja h1,.hoja h2,.hoja h3,.hoja b{color:#111}.hoja h1{margin:0;font-size:30px}.hoja h2{border-top:1px solid #ddd;padding-top:16px;margin-top:24px;font-size:18px}
 .hoja .meta{color:#666}.hoja a{color:#111}.hoja .guion{background:#f4f4f4;color:#111;border-color:#e2e2e2}
 @media print{@page{margin:14mm}header,nav,.no-print,.toast{display:none!important}body,body.lateral{background:#fff;padding:0!important}main{padding:0;max-width:none}.hoja{padding:0;max-width:none}.hoja h2,.hoja .video{break-inside:avoid-page}}
-#instalar{display:none;margin-left:auto}
+#instalar{display:none;margin-left:auto}#cuenta{display:none}
+.ancho{grid-column:1/-1}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:6px;max-height:560px;overflow-y:auto;padding:4px 6px 4px 2px}
+.sub{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:0;background:none!important;color:#aaa;font-weight:500;font-size:12px;text-align:center}
+.sub:hover{transform:none;box-shadow:none;color:#fff}.sub.on{color:var(--lime)}
+.mini{position:relative;display:block;width:100%;aspect-ratio:9/16;border-radius:12px;overflow:hidden;border:2px solid transparent;transition:border-color .2s;
+  background:radial-gradient(ellipse 30% 22% at 50% 34%,#8a6650 0 60%,transparent 62%),radial-gradient(ellipse 48% 30% at 50% 78%,#4a3550 0 60%,transparent 62%),linear-gradient(165deg,#3b2d45,#121212 75%)}
+.sub:hover .mini{border-color:rgba(198,255,0,.4)}.sub.on .mini{border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,255,0,.15)}
+.lin{position:absolute;left:5px;right:5px;bottom:24%;text-align:center;font:800 11px/1.2 var(--f,Inter),sans-serif;color:var(--t,#fff);text-transform:var(--tt,none)}.lin i{font-style:normal;display:inline-block}
+.s-resaltado i{animation:res 1.8s var(--d) infinite}@keyframes res{0%,30%{color:var(--c,#C6FF00);transform:scale(1.2)}33%,100%{color:var(--t,#fff);transform:none}}
+.s-clasico .lin{font-weight:700;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;animation:fade 2.4s infinite}
+@keyframes fade{0%,100%{opacity:0}12%,88%{opacity:1}}
+.s-caja i{background:var(--b,#000);padding:1px 4px;border-radius:4px;opacity:0;animation:caja 1.8s var(--d) infinite}@keyframes caja{0%{opacity:0;transform:translateY(4px)}8%,30%{opacity:1;transform:none}33%,100%{opacity:0}}
+.s-karaoke i{background:linear-gradient(90deg,var(--c,#C6FF00) 50%,var(--t,#fff) 50%);background-size:200% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kar 2.2s linear infinite}@keyframes kar{to{background-position:0 0}}
+.s-pop .lin{height:20px}.s-pop i{position:absolute;left:0;right:0;font-size:15px;color:var(--c,#C6FF00);opacity:0;animation:pop 1.8s var(--d) infinite}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}6%{opacity:1;transform:scale(1.25)}12%,28%{opacity:1;transform:scale(1)}32%,100%{opacity:0}}
+.s-minimal .lin{font:400 9.5px/1.3 var(--f,Inter),sans-serif;bottom:12%;opacity:.9;animation:fade 3s infinite}
+.s-sin .lin{color:#777;font-weight:500;font-size:10px}
+.s-neon .lin{font-size:12px;text-shadow:0 0 3px #fff,0 0 8px var(--g,#7B2FFF),0 0 16px var(--g,#7B2FFF);animation:neon 2.2s infinite}@keyframes neon{0%,44%,56%,100%{opacity:1}48%,52%{opacity:.35}}
+.s-maquina i{font:700 10px monospace;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:2px solid var(--c,#C6FF00);width:0;animation:tipo 2.8s steps(14) infinite}@keyframes tipo{65%,100%{width:14ch}}
+.s-rebote i{animation:rebote 1.8s var(--d) infinite}@keyframes rebote{0%,30%,100%{transform:none}10%{transform:translateY(-7px);color:var(--c,#ffd84d)}20%{transform:translateY(1px)}}
+.s-degradado .lin{font-size:13px;background:linear-gradient(90deg,var(--g1,#C6FF00),var(--g2,#7B2FFF),var(--g3,#ff5ca8),var(--g1,#C6FF00));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grad 3s linear infinite}@keyframes grad{to{background-position:300% 0}}
+.s-subrayado i{background:linear-gradient(var(--c,#C6FF00),var(--c,#C6FF00)) 0 100%/0 3px no-repeat;padding-bottom:2px;animation:subr 2.2s infinite}@keyframes subr{50%,100%{background-size:100% 3px}}
+.s-sombra .lin{font-size:13px;text-shadow:2px 2px 0 var(--c,#7B2FFF),4px 4px 0 #000;animation:fade 2.4s infinite}
+.s-emoji i{animation:latido 1.6s infinite;font-size:14px}@keyframes latido{0%,40%,100%{transform:none}12%{transform:scale(1.45) rotate(-10deg)}24%{transform:scale(1)}}
+.s-titular .top{position:absolute;top:9%;left:6px;right:6px;background:var(--c,#C6FF00);color:var(--tc,#0B0B0B);font:800 9px/1.2 Inter,sans-serif;padding:4px 3px;border-radius:5px;text-align:center;animation:caer 2.6s infinite}
+.s-titular .lin{font:500 9.5px/1.3 Inter,sans-serif;bottom:12%}@keyframes caer{0%{transform:translateY(-14px);opacity:0}12%,88%{transform:none;opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.mini *{animation:none!important;opacity:1!important}.s-pop i:not(:first-child){display:none}.s-maquina i{width:auto}}
+.mas{margin-top:14px}.mas summary{font:500 14px Inter,sans-serif;color:var(--gray)}.mas[open] summary{color:#fff}
+.pasos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px;font-size:14px;color:var(--gray)}.pasos i{width:24px;height:1px;background:var(--line)}
+.paso{margin:28px 0 12px}.paso h3{margin:0;font-size:22px}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);font:700 14px var(--head);color:#fff}.num.hecho{background:var(--lime);color:#0B0B0B;border-color:var(--lime)}
+.atajo{display:grid;gap:12px;border-color:rgba(123,47,255,.45);background:linear-gradient(180deg,#160f24,#0c0c0c 80%)}
+.casilla{display:flex;align-items:center;gap:10px;color:var(--text);margin-top:16px;cursor:pointer}.casilla input{width:auto;accent-color:var(--lime)}
 </style>
 </head>
 <body>
-<header><a class="logo" href="#/inicio"><img src="icono.svg" alt="">Hook.ia</a><span class="meta">Studio</span><button id="instalar" class="sec">Instalar app</button></header>
+<header><a class="logo" href="#/inicio"><img src="icono.svg" alt="">Hook.ia</a><span class="meta">Studio</span><button id="instalar" class="sec">Instalar app</button><span id="cuenta"></span></header>
 <main id="app"><div class="vacio">Cargando…</div></main>
 <nav id="nav" hidden></nav>
 
@@ -121,12 +216,22 @@ nav .yo small{display:block;color:var(--gray);overflow:hidden;text-overflow:elli
 <script>
 const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:189},Growth:{videos:10,precio:329},Mensual:{videos:20,precio:600}};
 const RONDAS = 3, HOOKS = 3;
+const precio = p => p.precio ?? PLANES[p.plan]?.precio ?? 0; // las órdenes personalizadas guardan su propio precio
 const TARIFA_EDITOR = 8; // USD por video aprobado; shortcut: igual para todos, pasar a perfiles.tarifa si cambia por editor
-const HERRAMIENTAS = [['Higgsfield', 'https://higgsfield.ai'], ['Kling', 'https://app.klingai.com/global/'], ['Veo / Flow', 'https://labs.google/fx/es/tools/flow'], ['HeyGen', 'https://app.heygen.com/projects'], ['ElevenLabs', 'https://elevenlabs.io/app'], ['Submagic', 'https://app.submagic.co'], ['Claude', 'https://claude.ai']];
 const estrellas = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
 const promedio = vs => { const c = vs.filter(v => v.estrellas); return c.length ? (c.reduce((s, v) => s + v.estrellas, 0) / c.length).toFixed(1) : '—'; };
 const guionesTxt = p => p.videos.filter(v => v.dialogo || v.visual).map(v => `VIDEO ${v.n}${v.tipo ? ' - ' + v.tipo : ''}\nDIÁLOGO:\n${v.dialogo}\nVISUAL:\n${v.visual}`).join('\n\n');
 const ROL = {admin: 'Admin', editor: 'Editor', cliente: 'Cliente'};
+const ICO = {inicio: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', ordenes: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  chats: 'M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z', correcciones: 'M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5',
+  ganancias: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', usuarios: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  guiones: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5', revisar: 'M5 3l14 9-14 9z',
+  marca: 'M12 2l2.9 6.6L22 9.3l-5.4 4.8 1.6 7.1L12 17.5l-6.2 3.7 1.6-7.1L2 9.3l7.1-.7z', clave: 'M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7z',
+  salir: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', nueva: 'M12 5v14M5 12h14',
+  clip: 'M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5',
+  mic: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3', parar: 'M7 7h10v10H7z',
+  enviar: 'M22 2L11 13M22 2l-7 20-4-9-9-4z'};
+const ico = k => ICO[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>` : '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let dibujando = null, trazo = null; const borrador = {}, verMarca = {}; // marcas sobre el video
@@ -136,14 +241,19 @@ let sb, yo = null, db = {pedidos: [], perfiles: {}, visto: {}};
 async function cargarTodo() {
   const [a, b, c, d, e, g] = await Promise.all([
     sb.from('pedidos').select('*, videos(*), mensajes(*)').order('creado', {ascending: false}),
-    sb.from('perfiles').select('id, nombre, email, rol, creado'),
-    sb.from('visto').select('pedido_id, fecha'),
+    sb.from('perfiles').select('*'), // '*' para que siga funcionando antes y después de añadir columnas
+    sb.from('visto').select('pedido_id, usuario_id, fecha'),
     sb.from('marcas').select('*'), sb.from('productos').select('*').order('id'), sb.from('avatares').select('*').order('id')]);
   const err = [a, b, c, d, e, g].find(r => r.error)?.error; if (err) return avisar(err.message);
   db.marcas = Object.fromEntries(d.data.map(m => [m.cliente_id, m])); db.productos = e.data; db.avatares = g.data;
   db.perfiles = Object.fromEntries(b.data.map(u => [u.id, u]));
-  db.visto = Object.fromEntries(c.data.map(v => [v.pedido_id, v.fecha]));
+  db.visto = Object.fromEntries(c.data.filter(v => v.usuario_id === yo.id).map(v => [v.pedido_id, v.fecha]));
+  db.leido = {}; c.data.filter(v => v.usuario_id !== yo.id).forEach(v => { (db.leido[v.pedido_id] ??= {})[v.usuario_id] = v.fecha; });
   db.pedidos = a.data.map(p => ({...p, videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
+  // shortcut: links firmados de 24 h guardados en memoria; si alguien deja la pestaña abierta más de un día, recargar
+  const rutas = db.pedidos.flatMap(p => p.mensajes.map(m => m.adjunto)).filter(r => r && !db.urls?.[r]);
+  if (rutas.length) { const {data} = await sb.storage.from('chat').createSignedUrls(rutas, 86400);
+    db.urls = {...db.urls, ...Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]))}; }
   pintar();
 }
 const avisar = msg => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 4500); };
@@ -190,11 +300,10 @@ P.inicio = () => {
     ['Haz tu primer pedido', db.pedidos.length > 0, '#/nueva'], ['Aprueba tu primer guion', vids.some(v => v.guion_estado === 'aprobado'), '#/guiones'], ['Aprueba tu primer video', vids.some(v => v.estado === 'aprobado'), '#/revisar']];
   const hechos = pasos.filter(x => x[1]).length;
   return `<h1>Hola, ${esc(yo.nombre.split(' ')[0])}</h1>
-  ${yo.rol !== 'cliente' ? `<div class="fila" style="justify-content:center;margin-bottom:16px"><span class="meta">Herramientas</span>${HERRAMIENTAS.map(([n, u]) => `<a class="tag" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>` : ''}
+  <p class="meta bajada">${new Date().toLocaleDateString('es', {weekday: 'long', day: 'numeric', month: 'long'})} · ${ROL[yo.rol]}</p>
   ${yo.rol === 'cliente' && hechos < pasos.length ? `<details class="card" open><summary class="fila"><b>Primeros pasos</b><span class="meta">${hechos}/${pasos.length} completados</span></summary>
     <div class="barra"><i class="b-ok" style="width:${hechos / pasos.length * 100}%"></i></div>
     ${pasos.map(([t, hecho, url]) => `<p style="margin:10px 0 0">${hecho ? `<span class="ok">✓</span> <s class="meta">${t}</s>` : `○ <a href="${url}">${t}</a>`}</p>`).join('')}</details>` : ''}
-  ${yo.rol !== 'cliente' ? `<div class="card aviso"><div class="cab">Recordatorio de hoy</div><b>Siempre hay que contestarle al cliente</b>: no debe pasar más de 1 día sin respuesta (salvo fin de semana).</div>` : ''}
   <div class="kpis">
     <a class="card" href="#/ordenes"><span class="cab">Órdenes activas</span><b>${act.length}</b></a>
     <a class="card" href="#/chats"><span class="cab">Chats sin leer</span><b>${db.pedidos.filter(p => sinLeer(p) > 0).length}</b></a>
@@ -225,7 +334,7 @@ P.orden = id => {
   ${admin ? `<div class="card"><div class="cab">Gestión</div><div class="dos">
     <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
     <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
-    <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${PLANES[p.plan].precio})</label></div>` : ''}
+    <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${precio(p)})</label></div>` : ''}
   ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
   <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
   ${fichaMarca(p)}
@@ -278,29 +387,77 @@ const video = (p, v) => {
 };
 
 const TIPOS = ['UGC Tradicional', 'Propiedades 360°', 'Testimonio', 'Unboxing', 'Demostración de producto'];
-const CAMPOS = { // [columna, etiqueta, texto largo]
-  marcas: [['personalidad', 'Personalidad de marca', 1], ['valores', 'Valores de marca', 1], ['audiencia', 'Audiencia objetivo', 1], ['web', 'Sitio web'], ['subtitulos', 'Estilo de subtítulos'], ['broll', 'B-rolls (generados por IA, tomas reales…)']],
-  productos: [['nombre', 'Nombre del producto'], ['descripcion', 'Descripción', 1], ['audiencia', 'Audiencia objetivo', 1], ['diferenciador', 'Diferenciador', 1], ['beneficios', 'Beneficios clave', 1], ['ubicacion', 'Ubicación'], ['drive', 'Carpeta de Drive (fotos y material)']],
-  avatares: [['nombre', 'Nombre'], ['genero', 'Género'], ['edad', 'Edad'], ['acento', 'Acento'], ['tono', 'Tono'], ['vestimenta', 'Vestimenta'], ['escenario', 'Escenario'], ['foto', 'Link de la foto']],
+// [columna, etiqueta, texto largo, ejemplo, opcional]: lo opcional va plegado en "Más detalles" para que el cliente no se agobie.
+const CAMPOS = {
+  marcas: [['web', 'Web o Instagram', 0, 'https://tumarca.com o @tumarca'], ['audiencia', '¿A quién le vendes?', 1, 'Ej.: mujeres de 25 a 40 años que cuidan su piel y compran online'],
+    ['personalidad', '¿Cómo habla tu marca?', 1, 'Ej.: cercana y divertida, tuteamos, frases cortas'],
+    ['valores', 'Valores de marca', 1, 'Ej.: natural, sin crueldad animal, hecho en Colombia', 1], ['subtitulos', 'Estilo de subtítulos', 0, ''], ['broll', 'Tomas extra (B-roll)', 0, 'Ej.: tomas reales del producto + escenas con IA', 1]],
+  productos: [['nombre', 'Nombre del producto', 0, 'Ej.: Crema hidratante 50 ml'], ['descripcion', '¿Qué es y para qué sirve?', 1, 'En 2 o 3 frases, como se lo contarías a un amigo'],
+    ['beneficios', 'Beneficios principales', 1, 'Ej.: hidrata 24 h, no deja grasa, olor suave'],
+    ['diferenciador', '¿Qué lo hace distinto?', 1, 'Ej.: es el único con ácido hialurónico vegano', 1], ['audiencia', 'Público de este producto (si cambia)', 1, '', 1],
+    ['ubicacion', 'Dónde se vende', 0, 'Ej.: tienda online, Colombia y México', 1], ['drive', 'Carpeta de Drive con fotos', 0, 'https://drive.google.com/…', 1]],
+  avatares: [['nombre', 'Nombre', 0, 'Ej.: Laura'], ['genero', 'Género', 0, 'Mujer / Hombre'], ['edad', 'Edad', 0, 'Ej.: 30-35 años'],
+    ['tono', 'Tono', 0, 'Ej.: amiga que recomienda', 1], ['acento', 'Acento', 0, 'Ej.: colombiano neutro', 1], ['vestimenta', 'Vestimenta', 0, 'Ej.: casual, colores claros', 1],
+    ['escenario', 'Escenario', 0, 'Ej.: baño o habitación luminosa', 1], ['foto', 'Link de una foto de referencia', 0, 'https://…', 1]],
 };
 const esLink = t => /^https?:\/\/\S+$/.test(t);
 const foto = a => esLink(a.foto) ? `<img class="avatar" src="${esc(a.foto)}" alt="Foto de ${esc(a.nombre)}">` : '';
+// Estilos de subtítulos: miniaturas animadas en CSS; se guarda el nombre en marcas.subtitulos.
+const SUBS = [['Palabra resaltada', 'resaltado'], ['Clásico con borde', 'clasico'], ['Caja negra', 'caja'], ['Karaoke', 'karaoke'], ['Pop palabra a palabra', 'pop'], ['Minimalista', 'minimal'], ['Neón', 'neon'], ['Máquina de escribir', 'maquina'], ['Rebote', 'rebote'], ['Degradado', 'degradado'],
+  ['Subrayado', 'subrayado'], ['Sombra 3D', 'sombra'], ['Con emoji', 'emoji'], ['Titular arriba', 'titular'], ['Sin subtítulos', 'sin'],
+  // Variantes: [nombre, estilo base, variables CSS (colores y letra), emoji]
+  ['Resaltado amarillo', 'resaltado', '--c:#FFD84D'], ['Resaltado rojo', 'resaltado', '--c:#FF4D4D'], ['Resaltado cian', 'resaltado', '--c:#3DE0FF'], ['Resaltado rosa', 'resaltado', '--c:#FF5CA8'],
+  ['Resaltado impacto', 'resaltado', '--f:Impact;--c:#FFD84D;--tt:uppercase'], ['Resaltado morado', 'resaltado', '--c:#B98CFF'],
+  ['Caja blanca', 'caja', '--b:#fff;--t:#111'], ['Caja verde', 'caja', '--b:#C6FF00;--t:#111'], ['Caja morada', 'caja', '--b:#7B2FFF'], ['Caja roja', 'caja', '--b:#FF3B3B'],
+  ['Caja amarilla', 'caja', '--b:#FFD84D;--t:#111'], ['Caja rosa', 'caja', '--b:#FF5CA8'], ['Caja translúcida', 'caja', '--b:rgba(0,0,0,.5)'],
+  ['Karaoke amarillo', 'karaoke', '--c:#FFD84D'], ['Karaoke cian', 'karaoke', '--c:#3DE0FF'], ['Karaoke rosa', 'karaoke', '--c:#FF5CA8'], ['Karaoke naranja', 'karaoke', '--c:#FFA63D'], ['Karaoke impacto', 'karaoke', '--f:Impact;--tt:uppercase'],
+  ['Pop amarillo', 'pop', '--c:#FFD84D'], ['Pop blanco', 'pop', '--c:#fff'], ['Pop rojo', 'pop', '--c:#FF4D4D'], ['Pop cian', 'pop', '--c:#3DE0FF'], ['Pop morado', 'pop', '--c:#B98CFF'], ['Pop impacto', 'pop', '--f:Impact;--c:#FFD84D'],
+  ['Clásico amarillo', 'clasico', '--t:#FFD84D'], ['Clásico elegante', 'clasico', '--f:Georgia,serif'], ['Clásico impacto', 'clasico', '--f:Impact;--tt:uppercase'], ['Clásico mayúsculas', 'clasico', '--tt:uppercase'],
+  ['Minimal elegante', 'minimal', '--f:Georgia,serif'], ['Minimal técnico', 'minimal', '--f:monospace'], ['Minimal moderno', 'minimal', "--f:'Space Grotesk'"], ['Minimal amarillo', 'minimal', '--t:#FFD84D'],
+  ['Neón rosa', 'neon', '--g:#FF2FA8'], ['Neón cian', 'neon', '--g:#00E5FF'], ['Neón verde', 'neon', '--g:#3DFF7A'], ['Neón naranja', 'neon', '--g:#FF8A1F'],
+  ['Terminal verde', 'maquina', '--t:#3DFF7A;--c:#3DFF7A'], ['Máquina con cursor rojo', 'maquina', '--c:#FF3B3B'],
+  ['Rebote cian', 'rebote', '--c:#3DE0FF'], ['Rebote rosa', 'rebote', '--c:#FF5CA8'], ['Rebote impacto', 'rebote', '--f:Impact;--c:#C6FF00'],
+  ['Degradado atardecer', 'degradado', '--g1:#FFD84D;--g2:#FF5C5C;--g3:#FF2FA8'], ['Degradado océano', 'degradado', '--g1:#3DE0FF;--g2:#2F6BFF;--g3:#7B2FFF'], ['Degradado fuego', 'degradado', '--g1:#FFA63D;--g2:#FF3B3B;--g3:#FFD84D'],
+  ['Subrayado amarillo', 'subrayado', '--c:#FFD84D'], ['Subrayado rosa', 'subrayado', '--c:#FF5CA8'], ['Subrayado cian', 'subrayado', '--c:#3DE0FF'],
+  ['Sombra roja', 'sombra', '--c:#FF3B3B'], ['Sombra cian', 'sombra', '--c:#00B8D9'], ['Sombra amarilla', 'sombra', '--c:#E0B000'],
+  ['Emoji de fuego', 'emoji', '', '🔥'], ['Emoji de cohete', 'emoji', '', '🚀'], ['Emoji sorprendido', 'emoji', '', '😱'], ['Emoji de brillos', 'emoji', '', '✨'],
+  ['Titular amarillo', 'titular', '--c:#FFD84D'], ['Titular blanco', 'titular', '--c:#fff'], ['Titular morado', 'titular', '--c:#7B2FFF;--tc:#fff']];
+const muestra = (c, emo = '😍') => ({resaltado: 1, caja: 1, pop: 1, rebote: 1}[c] ? ['ESTO', 'ME', 'CAMBIÓ'].map((w, i) => `<i style="--d:${i * .6}s">${w}</i>`).join(' ')
+  : {karaoke: '<i>Esto me cambió la piel</i>', clasico: 'Esto me cambió<br>la piel', minimal: 'esto me cambió la piel', sin: 'Sin texto', neon: 'ESTO ME<br>CAMBIÓ',
+    maquina: '<i>Esto me cambió</i>', degradado: 'ESTO ME<br>CAMBIÓ', subrayado: 'Esto me <i>cambió</i>', sombra: 'ESTO ME<br>CAMBIÓ', emoji: `ME ENCANTA <i>${emo}</i>`, titular: 'esto me cambió la piel'}[c]);
+const subtitulos = (t, v) => `<div class="ancho"><label>${esc(t)} <span class="meta">(toca uno · ${SUBS.length} estilos, desliza para ver más)</span></label><input type="hidden" name="subtitulos" value="${esc(v)}">
+  <div class="subs">${SUBS.map(([n, c, css = '', emo]) => `<button type="button" class="sub ${v === n ? 'on' : ''}" data-sub="${n}" aria-pressed="${v === n}"><span class="mini s-${c}" style="${css}">${c === 'titular' ? '<span class="top">3 TIPS PARA TU PIEL</span>' : ''}<span class="lin">${muestra(c, emo)}</span></span><small>${n}</small></button>`).join('')}</div></div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b) return;
+  b.form.subtitulos.value = b.dataset.sub; b.parentElement.querySelectorAll('.sub').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+const campo = (fila, [k, t, largo, ej]) => k === 'subtitulos' ? subtitulos(t, fila[k] ?? '') : `<div><label>${esc(t)}${largo
+    ? `<textarea name="${k}" maxlength="4000" placeholder="${esc(ej)}" rows="2">${esc(fila[k] ?? '')}</textarea>`
+    : `<input name="${k}" value="${esc(fila[k] ?? '')}" placeholder="${esc(ej)}" maxlength="${k === 'nombre' ? 200 : 500}" ${k === 'nombre' ? 'required' : ''}>`}</label></div>`;
 const formulario = (tabla, cid, fila = {}) => `<form data-form="${tabla}" data-id="${fila.id ?? ''}" data-cliente="${esc(cid)}">
-  <div class="dos">${CAMPOS[tabla].map(([k, t, largo]) => `<div><label>${esc(t)}${largo
-    ? `<textarea name="${k}" maxlength="4000">${esc(fila[k] ?? '')}</textarea>`
-    : `<input name="${k}" value="${esc(fila[k] ?? '')}" maxlength="${k === 'nombre' ? 200 : 500}" ${k === 'nombre' ? 'required' : ''}>`}</label></div>`).join('')}</div>
+  <div class="dos">${CAMPOS[tabla].filter(c => !c[4]).map(c => campo(fila, c)).join('')}</div>
+  <details class="mas"><summary>Más detalles (opcional)</summary><div class="dos">${CAMPOS[tabla].filter(c => c[4]).map(c => campo(fila, c)).join('')}</div></details>
   <p class="fila"><button>Guardar</button>${fila.id ? `<button type="button" class="sec" data-act="eliminar" data-tabla="${tabla}" data-id="${fila.id}">Eliminar</button>` : ''}</p></form>`;
 P.marca = id => {
   const cid = yo.rol === 'cliente' ? yo.id : id;
   if (yo.rol === 'editor' || !db.perfiles[cid]) return P.inicio();
   const de = t => db[t].filter(x => x.cliente_id === cid);
-  const lista = (t, titulo, nuevo) => `<h3>${titulo}</h3>${de(t).map(x => `<details class="card"><summary class="fila">${t === 'avatares' ? foto(x) : ''}<b>${esc(x.nombre)}</b></summary>${formulario(t, cid, x)}</details>`).join('')}
-    <details class="card" ${de(t).length ? '' : 'open'}><summary><b>+ ${nuevo}</b></summary>${formulario(t, cid)}</details>`;
-  return `<h2 style="margin-bottom:4px">${yo.rol === 'cliente' ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h2>
-  <p class="meta">Se llena una sola vez: el equipo de Hook.ia la usa en todos tus pedidos.</p>
-  <div class="card"><div class="cab">Marca y directivas de producción</div>${formulario('marcas', cid, db.marcas[cid])}</div>
-  ${lista('productos', 'Productos', 'Agregar producto')}${lista('avatares', 'Avatares', 'Agregar avatar')}
-  <p><a class="btn" href="#/catalogo/${esc(cid)}">Elegir del catálogo Hook.ia</a></p>`;
+  const m = db.marcas[cid], cli = yo.rol === 'cliente';
+  const guardados = t => de(t).map(x => `<details class="card"><summary class="fila">${t === 'avatares' ? foto(x) : ''}<b>${esc(x.nombre)}</b><span class="sp"></span><span class="meta">Editar</span></summary>${formulario(t, cid, x)}</details>`).join('');
+  const nuevo = (t, txt) => `<details class="card" ${de(t).length ? '' : 'open'}><summary><b>+ ${txt}</b></summary>${formulario(t, cid)}</details>`;
+  const pasos = [['Tu marca', !!m], ['Tu producto', de('productos').length > 0], ['Tu avatar', de('avatares').length > 0]];
+  const paso = (n, t) => `<div class="fila paso"><span class="num ${pasos[n - 1][1] ? 'hecho' : ''}">${pasos[n - 1][1] ? '✓' : n}</span><h3>${t}</h3></div>`;
+  return `<h1>${cli ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h1>
+  <p class="meta bajada">Se llena una sola vez y nos sirve para todos tus videos. Te toma unos 5 minutos y solo el nombre del producto es obligatorio.</p>
+  <div class="pasos">${pasos.map(([t, ok], i) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : i + 1} ${t}</span>`).join('<i></i>')}</div>
+  ${m?.relleno ? `<div class="card aviso"><b>${cli ? 'Nuestro equipo está rellenando tu marca' : 'El cliente pidió que Hook.ia rellene su marca'}</b><p class="meta" style="margin:4px 0 0">${cli ? 'Lo haremos con tu web y te avisaremos por el chat. Si quieres, puedes completar o corregir lo que veas abajo.' : 'Usa su web o Instagram: ' + esc(m.web || '(no lo dejó)')}</p></div>`
+    : cli ? `<form class="card atajo" data-form="marcas" data-cliente="${esc(cid)}"><div><b>¿No tienes tiempo?</b> Déjanos tu web o Instagram y nuestro equipo lo rellena por ti.</div>
+      <div class="fila"><input name="web" placeholder="https://tumarca.com o @tumarca" required maxlength="500" aria-label="Web o Instagram" style="flex:1;min-width:200px"><input type="hidden" name="relleno" value="true"><button>Que lo rellene Hook.ia</button></div></form>` : ''}
+  ${paso(1, 'Tu marca')}<div class="card">${formulario('marcas', cid, m)}</div>
+  ${paso(2, 'Tu producto')}${guardados('productos')}${nuevo('productos', de('productos').length ? 'Agregar otro producto' : 'Agregar producto')}
+  ${paso(3, 'Tu avatar')}<div class="card"><p style="margin-top:0">Elige la persona que saldrá en tus videos: tenemos ${CATALOGO.length} avatares listos.</p>
+    <a class="btn" href="#/catalogo/${esc(cid)}">Elegir del catálogo</a></div>
+  ${guardados('avatares')}
+  ${cli ? '<p class="meta">¿Quieres un avatar 100 % personalizado? Es un servicio aparte: escríbenos por el chat y te lo cotizamos.</p>'
+    : `<details class="card"><summary><b>+ Crear avatar personalizado (servicio aparte)</b></summary>${formulario('avatares', cid)}</details>`}`;
 };
 // Catálogo fijo de avatares (catalogo.js): elegir uno lo copia a los avatares de la marca.
 const FOTOS = 'https://hookia.co/app/avatares/'; // link fijo: el brief y el editor lo abren desde cualquier lado
@@ -388,28 +545,84 @@ const porRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.estado 
 P.chats = id => {
   const p = id && pedido(id);
   if (p && sinLeer(p)) { db.visto[p.id] = new Date().toISOString(); sb.from('visto').upsert({pedido_id: p.id, usuario_id: yo.id, fecha: db.visto[p.id]}).then(ok); }
-  const lista = [...db.pedidos].sort((a, b) => new Date(b.mensajes.at(-1)?.creado || b.creado) - new Date(a.mensajes.at(-1)?.creado || a.creado));
-  return `<div class="chat"><div class="card" style="padding:8px"><h2 style="margin:8px">Chats</h2>
-    ${lista.map(x => `<a class="item ${x === p ? 'on' : ''}" href="#/chat/${x.id}"><div class="fila"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}</span><span class="sp"></span>${sinLeer(x) > 0 ? `<span class="tag t-Corrección">${sinLeer(x)}</span>` : ''}</div>
-      <div class="meta">${esc(x.mensajes.at(-1)?.txt.slice(0, 60) || `${estado(x)} · ${x.videos.length} videos`)}</div></a>`).join('') || '<div class="vacio">Sin chats.</div>'}</div>
-    <div class="card">${p ? `<div class="fila"><b>${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</b><span class="sp"></span><a href="#/orden/${p.id}">Ver orden</a></div><hr style="border-color:var(--line)">
-      <div class="msgs" id="msgs">${p.mensajes.map(m => `<div class="msg ${m.autor_id === yo.id ? 'yo' : ''}"><small>${esc(nombre(m.autor_id))}${db.perfiles[m.autor_id] ? ` (${ROL[db.perfiles[m.autor_id].rol]})` : ''} · ${new Date(m.creado).toLocaleString('es')}</small>${esc(m.txt)}</div>`).join('') || '<div class="vacio">Escribe el primer mensaje.</div>'}</div>
-      <form class="fila" data-form="chat" data-id="${p.id}" style="margin-top:12px"><input id="txt" placeholder="Mensaje" aria-label="Mensaje" style="flex:1" autocomplete="off" maxlength="4000"><button>Enviar</button></form>`
-      : '<div class="vacio">Cada orden tiene su chat entre la marca, el editor y Hook.ia. Elige uno de la izquierda.</div>'}</div></div>`;
+  const lista = [...db.pedidos].filter(x => chatFiltro !== 'noleidos' || sinLeer(x) > 0)
+    .sort((a, b) => new Date(b.mensajes.at(-1)?.creado || b.creado) - new Date(a.mensajes.at(-1)?.creado || a.creado));
+  const ini = x => esc(titulo(x).charAt(0).toUpperCase());
+  const item = x => { const m = x.mensajes.at(-1), n = sinLeer(x);
+    return `<a class="item ${x === p ? 'on' : ''} ${n ? 'nuevo' : ''}" href="#/chat/${x.id}" data-q="${esc((titulo(x) + ' ' + x.producto + ' ' + x.mensajes.map(m => m.txt).join(' ')).toLowerCase())}">
+      <span class="av">${ini(x)}</span><div class="txt"><div class="l1"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}</span><span class="hora">${cuando(m?.creado || x.creado)}</span></div>
+      <div class="l2">${m?.autor_id === yo.id ? check(x, m) : ''}<span class="prev">${esc(m ? m.txt.slice(0, 80) : `${estado(x)} · ${x.videos.length} videos`)}</span>${n ? `<span class="nleer">${n}</span>` : ''}</div></div></a>`; };
+  let ultDia = '';
+  const burbuja = m => { const d = dia(m.creado), sep = d !== ultDia ? `<div class="dia">${d}</div>` : ''; ultDia = d; const r = db.perfiles[m.autor_id]?.rol || 'admin';
+    return `${sep}<div class="msg ${m.autor_id === yo.id ? 'yo' : ''}">${m.autor_id !== yo.id ? `<span class="autor r-${r}">${esc(nombre(m.autor_id))} · ${ROL[r]}</span>` : ''}${adjunto(m)}${m.adjunto && ETIQUETAS.includes(m.txt) ? '' : esc(m.txt)}<span class="pie">${hora(m.creado)}${m.autor_id === yo.id ? check(p, m) : ''}</span></div>`; };
+  return `<div class="chat ${p ? 'abierto' : ''}"><div class="lista"><h2>Chats</h2>
+    <input class="buscar" id="buscar-chat" placeholder="Buscar una marca o mensaje" aria-label="Buscar chats" autocomplete="off">
+    <div class="pills">${[['todos', 'Todos'], ['noleidos', 'No leídos']].map(([k, t]) => `<button type="button" data-chatf="${k}" class="${chatFiltro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="items">${lista.map(item).join('') || '<div class="vacio">Sin chats.</div>'}</div></div>
+    <div class="conv">${p ? `<div class="conv-cab"><a class="volver" href="#/chats" aria-label="Volver">‹</a><span class="av">${ini(p)}</span><div><b>${esc(titulo(p))}</b> <span class="meta">#${p.id}</span><div class="meta">${esc(p.producto)} · ${esc([p.cliente_id, p.editor_id].filter(Boolean).map(nombre).join(', '))}, Hook.ia</div></div><span class="sp"></span><a class="btn sec" href="#/orden/${p.id}">Ver orden</a></div>
+      <div class="msgs" id="msgs">${p.mensajes.map(burbuja).join('') || '<div class="dia">Escribe el primer mensaje</div>'}</div>
+      <form class="escribir" data-form="chat" data-id="${p.id}"><label class="icono" title="Enviar foto"><input type="file" id="foto" data-id="${p.id}" accept="image/jpeg,image/png,image/webp,image/gif" hidden>${ico('clip')}</label>
+        <input id="txt" placeholder="Mensaje" aria-label="Mensaje" autocomplete="off" maxlength="4000"><button aria-label="Enviar">${ico('enviar')}</button>
+        <button type="button" class="icono ${grab ? 'grabando' : ''}" data-grabar="${p.id}" aria-label="${grab ? 'Detener y enviar audio' : 'Grabar audio'}" title="${grab ? 'Detener y enviar' : 'Grabar audio'}">${ico(grab ? 'parar' : 'mic')}</button></form>`
+      : '<div class="msgs" style="justify-content:center"><div class="dia">Cada orden tiene su chat entre la marca, el editor y Hook.ia. Elige uno de la izquierda.</div></div>'}</div></div>`;
 };
+let chatFiltro = 'todos';
+// Fotos y audios del chat: bucket privado "chat"; se ven con links firmados que crea cargarTodo().
+const ETIQUETAS = ['Foto', 'Nota de voz'];
+const adjunto = m => { const u = m.adjunto && db.urls?.[m.adjunto]; if (!m.adjunto) return '';
+  if (!u) return '<span class="meta">Archivo no disponible</span>';
+  return /\.(webm|ogg|m4a|mp3)$/.test(m.adjunto) ? `<audio controls preload="metadata" src="${esc(u)}"></audio>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="adj" src="${esc(u)}" alt="Foto" loading="lazy"></a>`; };
+async function enviarAdjunto(pid, blob, ext, txt) {
+  if (blob.size > 10 * 1024 * 1024) return avisar('El archivo pesa más de 10 MB');
+  const ruta = `${pid}/${crypto.randomUUID()}.${ext}`;
+  avisar('Enviando…');
+  if (!ok(await sb.storage.from('chat').upload(ruta, blob, {contentType: blob.type.split(';')[0]}))) return;
+  if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) await cargarTodo();
+}
+let grab = null; // grabación de audio en curso
+async function grabar(pid) {
+  if (grab) return grab.stop();
+  let s; try { s = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { return avisar('No se pudo usar el micrófono: revisa los permisos del navegador'); }
+  const r = new MediaRecorder(s), partes = [];
+  r.ondataavailable = e => partes.push(e.data);
+  r.onstop = () => { s.getTracks().forEach(t => t.stop()); grab = null; pintar();
+    const tipo = r.mimeType.split(';')[0] || 'audio/webm';
+    enviarAdjunto(pid, new Blob(partes, {type: tipo}), {'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3'}[tipo] || 'webm', 'Nota de voz'); };
+  r.start(); grab = r; pintar();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-grabar]'); if (b) grabar(b.dataset.grabar); });
+document.addEventListener('change', e => { const f = e.target.id === 'foto' && e.target.files[0]; if (!f) return;
+  enviarAdjunto(e.target.dataset.id, f, {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif'}[f.type] || 'jpg', 'Foto'); e.target.value = ''; });
+const hora = d => new Date(d).toLocaleTimeString('es', {hour: '2-digit', minute: '2-digit'});
+const dia = d => { const n = Math.round((new Date(new Date().toDateString()) - new Date(new Date(d).toDateString())) / 864e5);
+  return n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : new Date(d).toLocaleDateString('es', {day: '2-digit', month: '2-digit', year: '2-digit'}); };
+const cuando = d => dia(d) === 'Hoy' ? hora(d) : dia(d);
+// Visto (✓✓ azul) cuando la otra parte del pedido abrió el chat después del mensaje; sin editor, basta cualquiera.
+const check = (p, m) => { const vistos = db.leido?.[p.id] || {}, leyo = id => vistos[id] && new Date(vistos[id]) >= new Date(m.creado);
+  const otros = [p.cliente_id, p.editor_id].filter(id => id && id !== yo.id);
+  const ok = otros.length ? otros.every(leyo) : Object.keys(vistos).some(leyo);
+  return `<span class="chk ${ok ? 'leido' : ''}" title="${ok ? 'Visto' : 'Enviado'}">${ok ? '✓✓' : '✓'}</span>`; };
+document.addEventListener('input', e => { if (e.target.id !== 'buscar-chat') return; const q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.items .item').forEach(a => { a.hidden = q && !a.dataset.q.includes(q); }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-chatf]'); if (b) { chatFiltro = b.dataset.chatf; pintar(); } });
 P.chat = P.chats;
 
 P.nueva = () => yo.rol === 'editor' ? P.inicio() : `<h2>Nuevo pedido</h2><form class="card" data-form="nueva">
-  ${yo.rol === 'admin' ? `<label for="cli">Cliente</label><select id="cli" required><option value="">Elige el cliente…</option>${Object.values(db.perfiles).filter(u => u.rol === 'cliente').sort((a, b) => a.nombre.localeCompare(b.nombre)).map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}</option>`).join('')}</select>` : ''}
-  <label for="plan">Plan</label><select id="plan">${Object.entries(PLANES).map(([k, v]) => `<option value="${k}">${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}</select>
+  ${yo.rol === 'admin' ? `<label for="cli">Cliente</label><select id="cli" required><option value="">Elige el cliente…</option>${Object.values(db.perfiles).filter(u => u.rol === 'cliente').sort((a, b) => a.nombre.localeCompare(b.nombre)).map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}${u.plan ? ' · Plan ' + esc(u.plan) : ''}</option>`).join('')}</select>` : ''}
+  <label for="plan">Plan</label><select id="plan" ${yo.plan ? 'disabled' : ''}>${Object.entries(PLANES).map(([k, v]) => `<option value="${k}" ${k === yo.plan ? 'selected' : ''}>${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}${yo.rol === 'admin' ? '<option value="Personalizado">Personalizado · tú eliges videos, precio y fecha</option>' : ''}</select>
+  ${yo.rol === 'admin' ? `<div class="dos" id="custom" hidden><div><label for="cv">Cantidad de videos</label><input id="cv" type="number" min="1" max="100" value="3"></div>
+    <div><label for="cp">Precio total (USD)</label><input id="cp" type="number" min="0" step="1" placeholder="250"></div>
+    <div><label for="cf">Fecha de entrega</label><input id="cf" type="date" value="${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}"></div></div>` : ''}
+  ${yo.plan ? '<p class="meta">Este es el plan que contrataste. Para cambiarlo, escríbenos por el chat.</p>' : ''}
   <label for="producto">Producto o marca</label><input id="producto" required>
   <label for="formato">Formato</label><select id="formato"><option>Vertical 9:16</option><option>Horizontal 16:9</option></select>
+  ${yo.rol === 'cliente' ? '<label class="casilla"><input type="checkbox" id="relleno"> Que el equipo de Hook.ia rellene el brief por mí</label>' : ''}
   <label for="brief">Brief: a quién le vendes, qué problema resuelve, links del producto y referencias</label><textarea id="brief" required></textarea>
   <p><button>Enviar pedido</button></p></form>`;
 
 P.usuarios = () => {
   if (yo.rol !== 'admin') return P.inicio();
-  const suma = f => db.pedidos.filter(f).reduce((s, p) => s + PLANES[p.plan].precio, 0);
+  const suma = f => db.pedidos.filter(f).reduce((s, p) => s + precio(p), 0);
   const users = Object.values(db.perfiles).sort((a, b) => a.rol.localeCompare(b.rol) || a.nombre.localeCompare(b.nombre));
   return `<h2>Usuarios y pagos</h2>
   <div class="kpis"><div class="card"><span class="cab">Cobrado</span><b class="ok">$${suma(p => p.pago)}</b></div><div class="card"><span class="cab">Por cobrar</span><b class="hoy">$${suma(p => !p.pago)}</b></div><div class="card"><span class="cab">Usuarios</span><b>${users.length}</b></div></div>
@@ -418,9 +631,9 @@ P.usuarios = () => {
     <div><label for="up">Contraseña inicial (8+ caracteres; pásasela a la persona)</label><input id="up" required minlength="8" autocomplete="new-password"></div>
     <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
     <p><button>Crear usuario</button></p></form>
-  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th></tr>${users.map(u => {
+  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Plan contratado</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th></tr>${users.map(u => {
     const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id);
-    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td><td>${u.rol === 'editor' ? promedio(suyos.flatMap(p => p.videos)) : '—'}</td></tr>`;
+    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${u.rol === 'cliente' ? `<select data-plan-de="${esc(u.id)}" aria-label="Plan de ${esc(u.nombre)}" style="padding:6px 10px"><option value="">Sin plan</option>${Object.keys(PLANES).map(k => `<option ${k === u.plan ? 'selected' : ''}>${k}</option>`).join('')}</select>` : '—'}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td><td>${u.rol === 'editor' ? promedio(suyos.flatMap(p => p.videos)) : '—'}</td></tr>`;
   }).join('')}</table></div>`;
 };
 
@@ -460,21 +673,24 @@ P.clave = () => `<h2>Cambiar contraseña</h2><form class="card" data-form="clave
 // ---------- pintar ----------
 function pintar() {
   const nav = $('#nav');
-  if (!yo) { nav.hidden = true; return login(); }
+  if (!yo) { nav.hidden = true; document.body.classList.remove("lateral"); return login(); }
   const [pag = 'inicio', id] = decodeURIComponent(location.hash.slice(2)).split('/');
   if (pag === 'salir') return salir();
   $('#app').innerHTML = (P[pag] || P.inicio)(id); // antes del menú: abrir un chat lo marca como leído
   const leer = db.pedidos.filter(p => sinLeer(p) > 0).length, corr = pendientes().length;
-  const links = [['inicio', 'Inicio'], ['ordenes', yo.rol === 'cliente' ? 'Mis pedidos' : 'Órdenes'], ['chats', 'Chats', leer], ['correcciones', 'Correcciones', corr],
-    ['ganancias', 'Ganancias'], ...(yo.rol === 'admin' ? [['nueva', '+ Pedido'], ['usuarios', 'Usuarios y pagos']] : []), ['clave', 'Contraseña'], ['salir', `Salir (${yo.nombre})`]];
+  const cli = yo.rol === 'cliente';
   nav.hidden = false;
-  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) || (k === 'marca' && pag === 'catalogo') ? 'on' : ''}">${esc(t)}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
-  document.body.classList.toggle('lateral', yo.rol === 'cliente');
-  nav.innerHTML = yo.rol !== 'cliente' ? links.map(item).join('')
-    : `<a class="btn" href="#/nueva">+ Nuevo pedido</a>${[['inicio', 'Inicio'], ['ordenes', 'Mis pedidos'], ['chats', 'Chat', leer]].map(item).join('')}
-      <div class="cab-nav">Revisiones</div>${item(['guiones', 'Revisar guiones', guionesPorRevisar()])}${item(['revisar', 'Revisar videos', porRevisar()])}
-      <div class="cab-nav">Cuenta</div>${[['marca', 'Tu marca'], ['clave', 'Contraseña'], ['salir', 'Salir']].map(item).join('')}
-      <div class="yo">${esc(yo.nombre)}<small>${esc(yo.email)}</small></div>`;
+  const item = ([k, t, n]) => `<a href="#/${k}" class="${k === pag || (k === 'chats' && pag === 'chat') || (k === 'ordenes' && ['orden', 'brief'].includes(pag)) || (k === 'marca' && pag === 'catalogo') ? 'on' : ''}">${ico(k)}<span>${esc(t)}</span>${n ? `<span class="badge">${n}</span>` : ''}</a>`;
+  const grupo = (t, xs) => `<div class="cab-nav">${t}</div>${xs.map(item).join('')}`;
+  document.body.classList.add('lateral');
+  nav.innerHTML = `<a class="logo" href="#/inicio"><img src="icono.svg" alt="">Hook.ia<span class="meta">Studio</span></a>
+    ${yo.rol !== 'editor' ? `<a class="btn" href="#/nueva">${ico('nueva')}<span>Nuevo pedido</span></a>` : ''}
+    ${[['inicio', 'Inicio'], ['ordenes', cli ? 'Mis pedidos' : 'Órdenes'], ['chats', cli ? 'Chat' : 'Chats', leer]].map(item).join('')}
+    ${cli ? grupo('Revisiones', [['guiones', 'Revisar guiones', guionesPorRevisar()], ['revisar', 'Revisar videos', porRevisar()]])
+      : grupo('Trabajo', [['correcciones', 'Correcciones', corr], ['ganancias', 'Ganancias'], ...(yo.rol === 'admin' ? [['usuarios', 'Usuarios y pagos']] : [])])}
+    ${grupo('Cuenta', [...(cli ? [['marca', 'Tu marca']] : []), ['clave', 'Contraseña'], ['salir', 'Salir']])}
+    <div class="yo"><span class="ini">${esc(yo.nombre.charAt(0).toUpperCase())}</span><div>${esc(yo.nombre)}<small>${ROL[yo.rol]} · ${esc(yo.email)}</small></div></div>`;
+  $('#cuenta').innerHTML = ['clave', 'salir'].map(k => `<a href="#/${k}" aria-label="${k === 'clave' ? 'Contraseña' : 'Salir'}" title="${k === 'clave' ? 'Contraseña' : 'Salir'}">${ico(k)}</a>`).join('');
   dibujarMarcas();
   $('#msgs')?.scrollTo(0, 1e9);
   if (pag === 'chat') $('#txt')?.focus();
@@ -538,7 +754,7 @@ async function entrarCon(user) {
   yo = r.data;
   let t;// recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
   sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, () => {
-    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
+    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !grab && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
   }).subscribe();
   if (!location.hash) location.hash = '#/inicio';
   await cargarTodo();
@@ -603,6 +819,10 @@ document.addEventListener('change', async e => {
   const el = e.target, c = el.dataset.campo;
   if (el.dataset.filtro) { filtro[el.dataset.filtro] = el.value; return pintar(); }
   if (el.dataset.ver) return el.dataset.ver.split(' ').forEach(id => { $('#' + id).type = el.checked ? 'text' : 'password'; });
+  if (el.dataset.planDe) { if (ok(await sb.from('perfiles').update({plan: el.value || null}).eq('id', el.dataset.planDe))) { avisar('Plan guardado'); cargarTodo(); } return; }
+  if (el.id === 'cli' && db.perfiles[el.value]?.plan) $('#plan').value = db.perfiles[el.value].plan;
+  if (['cli', 'plan'].includes(el.id) && $('#custom')) { const on = $('#plan').value === 'Personalizado'; $('#custom').hidden = !on; ['#cv', '#cp'].forEach(s => { $(s).required = on; }); return; }
+  if (el.id === 'relleno') { $('#brief').required = !el.checked; return; }
   if (!c) return;
   if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
     const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
@@ -617,7 +837,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('submit', async e => {
   const f = e.target.dataset.form; if (!f) return;
   e.preventDefault();
-  const btn = e.target.querySelector('button'); btn.disabled = true;
+  const btn = e.submitter || e.target.querySelector('button'); btn.disabled = true;
   try {
     if (f === 'login') {
       const r = await sb.auth.signInWithPassword({email: $('#le').value.trim(), password: $('#lp').value});
@@ -638,7 +858,9 @@ document.addEventListener('submit', async e => {
       if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) await cargarTodo();
     }
     if (f === 'nueva') {
-      const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: $('#brief').value, p_cliente: $('#cli')?.value || null});
+      const brief = $('#relleno')?.checked ? `[Lo rellena Hook.ia] ${$('#brief').value.trim() || 'El cliente pidió que el equipo rellene el brief con su marca y su chat.'}` : $('#brief').value;
+      const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: brief, p_cliente: $('#cli')?.value || null,
+        ...($('#plan').value === 'Personalizado' ? {p_videos: +$('#cv').value, p_precio: +$('#cp').value, p_entrega: $('#cf').value || null} : {})});
       if (ok(r)) { location.hash = '#/orden/' + r.data; await cargarTodo(); }
     }
     if (f in CAMPOS) {
