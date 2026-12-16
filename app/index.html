@@ -202,6 +202,7 @@ nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:h
 .paso{margin:28px 0 12px}.paso h3{margin:0;font-size:22px}
 .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);font:700 14px var(--head);color:#fff}.num.hecho{background:var(--lime);color:#0B0B0B;border-color:var(--lime)}
 .atajo{display:grid;gap:12px;border-color:rgba(123,47,255,.45);background:linear-gradient(180deg,#160f24,#0c0c0c 80%)}
+.ganchos{padding:0;margin:12px 0 0}
 .casilla{display:flex;align-items:center;gap:10px;color:var(--text);margin-top:16px;cursor:pointer}.casilla input{width:auto;accent-color:var(--lime)}
 </style>
 </head>
@@ -216,6 +217,11 @@ nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:h
 <script>
 const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:189},Growth:{videos:10,precio:329},Mensual:{videos:20,precio:600}};
 const RONDAS = 3, HOOKS = 3;
+// Cada video se entrega en HOOKS versiones (una por gancho); `url` guarda la 1ª por compatibilidad.
+const ganchos = v => v.ganchos?.length ? v.ganchos : [v.url].filter(Boolean);
+const verGancho = {}; // qué versión mira cada quien en cada video
+document.addEventListener('click', e => { const b = e.target.closest('[data-gancho]'); if (!b) return;
+  verGancho[b.dataset.v] = +b.dataset.gancho; delete borrador[b.dataset.v]; dibujando = null; pintar(); });
 const precio = p => p.precio ?? PLANES[p.plan]?.precio ?? 0; // las órdenes personalizadas guardan su propio precio
 const TARIFA_EDITOR = 8; // USD por video aprobado; shortcut: igual para todos, pasar a perfiles.tarifa si cambia por editor
 const estrellas = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
@@ -369,10 +375,12 @@ const video = (p, v) => {
     ? '<div class="card aviso" style="margin:12px 0 0">⏳ Esperando que el cliente apruebe el guion. Cuando lo apruebe pasa a producción y podrás entregarlo.</div>' : '';
   const subir = rol === 'editor' && v.guion_estado === 'aprobado' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
       <div class="cab">${v.estado === 'corrección' ? 'Subir video corregido (reemplaza al anterior)' : 'Subir video'}</div>
-      <label for="u${v.id}">Link del video con sus ${HOOKS} hooks (Drive con acceso "cualquiera con el enlace")</label><input id="u${v.id}" data-url ${key} placeholder="https://drive.google.com/...">
+      <p class="meta" style="margin:0">Sube las ${HOOKS} versiones del video, una por gancho (Drive con acceso "cualquiera con el enlace").</p>
+      ${[1, 2, 3].map(g => `<label for="u${v.id}-${g}">Versión con el gancho ${g}</label><input id="u${v.id}-${g}" data-url="${g}" ${key} value="${esc(ganchos(v)[g - 1] || '')}" placeholder="https://drive.google.com/...">`).join('')}
       <label for="n${v.id}">Nota para el cliente (opcional)</label><input id="n${v.id}" data-nota ${key}>
       <p><button class="vio" data-act="subir" ${key}>${v.estado === 'corrección' ? 'Corrección lista' : 'Entregar video'}</button></p></div>` : '';
-  const puedeMarcar = !!preview(v.url, p.formato);
+  const gs = ganchos(v), g = Math.min(verGancho[v.id] || 0, Math.max(0, gs.length - 1)), url = gs[g] || '';
+  const puedeMarcar = !!preview(url, p.formato);
   const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila" style="margin-top:12px"><label for="es${v.id}" style="margin:0">¿Qué tal quedó?</label><select id="es${v.id}" data-estrellas ${key} style="width:auto">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${estrellas(n)}</option>`).join('')}</select><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (v.correcciones.length < RONDAS ? `
     <div class="card" style="margin:12px 0 0;border-style:dashed"><div class="cab">Pedir corrección (${RONDAS - v.correcciones.length} ronda(s) restante(s))</div>
     ${puedeMarcar ? `<div class="fila"><button class="sec" data-act="marcar" ${key}>${dibujando === v.id ? 'Listo, terminar marca' : '✏ Marcar en el video'}</button>${borrador[v.id]?.length ? `<button class="sec" data-act="borrar" ${key}>Borrar marca</button>` : ''}<input data-seg ${key} placeholder="Segundo (ej. 0:12)" aria-label="Segundo del video" style="width:170px"></div>
@@ -380,8 +388,9 @@ const video = (p, v) => {
     <input data-corr ${key} placeholder="¿Qué hay que corregir?" aria-label="Corrección del video ${v.n}">
     <p><button data-act="corregir" ${key}>Enviar corrección</button></p></div>` : '<p class="meta">Ya usaste las 3 rondas de este video.</p>') : '';
   return `<div class="card">
-    <div class="fila"><b>Video ${v.n}</b>${tag(v.estado === 'pendiente' && v.guion_estado !== 'aprobado' ? 'Esperando guion' : {pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}${v.estrellas ? `<span class="ok" title="${v.estrellas} de 5">${estrellas(v.estrellas)}</span>` : ''}<span class="sp"></span>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
-    ${v.url ? preview(v.url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
+    <div class="fila"><b>Video ${v.n}</b>${tag(v.estado === 'pendiente' && v.guion_estado !== 'aprobado' ? 'Esperando guion' : {pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}${v.estrellas ? `<span class="ok" title="${v.estrellas} de 5">${estrellas(v.estrellas)}</span>` : ''}<span class="sp"></span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
+    ${gs.length > 1 ? `<div class="pills ganchos" role="tablist" aria-label="Versiones del video ${v.n}">${gs.map((_, i) => `<button type="button" role="tab" aria-selected="${i === g}" class="${i === g ? 'on' : ''}" data-gancho="${i}" ${key}>Gancho ${i + 1}</button>`).join('')}</div>` : ''}
+    ${url ? preview(url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
     ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => { const m = (v.marcas || [])[i]; return `<div class="hist"><div class="fila"><span class="meta">Corrección ${i + 1}${m?.t ? ` · en ${esc(m.t)}` : ''}</span><span class="sp"></span>${m?.trazos?.length && v.url ? `<button class="sec" data-act="ver" data-i="${i}" ${key}>${marcaVisible(v) === i ? 'Ocultar marca' : 'Ver marca en el video'}</button>` : ''}</div><div>${esc(c)}</div></div>`; }).join('')}` : ''}
     ${asignar}${guion}${esperar}${subir}${revisar}</div>`;
 };
@@ -791,12 +800,15 @@ document.addEventListener('click', async e => {
   const v = vid(el.dataset.v); if (!v) return;
   if (a === 'marcar') { dibujando = dibujando === v.id ? null : v.id; return pintar(); }
   if (a === 'borrar') { delete borrador[v.id]; return pintar(); }
-  if (a === 'ver') { verMarca[v.id] = marcaVisible(v) === +el.dataset.i ? -1 : +el.dataset.i; return pintar(); }
+  if (a === 'ver') { verMarca[v.id] = marcaVisible(v) === +el.dataset.i ? -1 : +el.dataset.i; const mg = v.marcas?.[+el.dataset.i]?.g; if (mg != null) verGancho[v.id] = mg; return pintar(); }
   let r;
   if (a === 'subir') {
-    const url = $(`[data-url][data-v="${v.id}"]`).value.trim();
-    if (!/^https?:\/\//.test(url)) return avisar('Pega un link que empiece con http');
-    r = await sb.rpc('entregar_video', {p_video: v.id, p_url: url, p_nota: $(`[data-nota][data-v="${v.id}"]`).value.trim()});
+    const links = [...document.querySelectorAll(`[data-url][data-v="${v.id}"]`)].map(i => i.value.trim());
+    if (!links.every(u => /^https?:\/\//.test(u))) return avisar(`Pega los ${HOOKS} links (uno por gancho); cada uno debe empezar con http`);
+    const nota = $(`[data-nota][data-v="${v.id}"]`).value.trim();
+    r = await sb.rpc('entregar_video', {p_video: v.id, p_ganchos: links, p_nota: nota});
+    // shortcut: mientras no se corra la migración v3 en Supabase, entrega solo el gancho 1; quitar después
+    if (r.error && /function|schema cache/i.test(r.error.message)) r = await sb.rpc('entregar_video', {p_video: v.id, p_url: links[0], p_nota: nota});
     if (!r.error) sb.functions.invoke('avisar-entrega', {body: {video: v.id}}); // correo al cliente; si falla, el video igual queda entregado
   }
   if (a === 'aprobar-guion') r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: true});
@@ -808,8 +820,9 @@ document.addEventListener('click', async e => {
   if (a === 'corregir') {
     const txt = $(`[data-corr][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué hay que corregir');
     const seg = $(`[data-seg][data-v="${v.id}"]`)?.value.trim().slice(0, 10) || '';
-    const marca = borrador[v.id]?.length || seg ? {t: seg, trazos: borrador[v.id] || []} : null;
-    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: txt, p_marca: marca});
+    const g = verGancho[v.id] || 0, varios = ganchos(v).length > 1;
+    const marca = borrador[v.id]?.length || seg ? {t: seg, trazos: borrador[v.id] || [], g} : null;
+    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: varios ? `[Gancho ${g + 1}] ${txt}` : txt, p_marca: marca});
     if (!r.error) { delete borrador[v.id]; dibujando = null; }
   }
   if (r && ok(r)) cargarTodo();
