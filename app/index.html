@@ -808,8 +808,6 @@ document.addEventListener('click', async e => {
     if (!links.every(u => /^https?:\/\//.test(u))) return avisar(`Pega los ${HOOKS} links (uno por gancho); cada uno debe empezar con http`);
     const nota = $(`[data-nota][data-v="${v.id}"]`).value.trim();
     r = await sb.rpc('entregar_video', {p_video: v.id, p_ganchos: links, p_nota: nota});
-    // shortcut: mientras no se corra la migración v3 en Supabase, entrega solo el gancho 1; quitar después
-    if (r.error && /function|schema cache/i.test(r.error.message)) r = await sb.rpc('entregar_video', {p_video: v.id, p_url: links[0], p_nota: nota});
     if (!r.error) sb.functions.invoke('avisar-entrega', {body: {video: v.id}}); // correo al cliente; si falla, el video igual queda entregado
   }
   if (a === 'aprobar-guion') r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: true});
