@@ -258,9 +258,10 @@ async function cargarTodo() {
   db.visto = Object.fromEntries(c.data.filter(v => v.usuario_id === yo.id).map(v => [v.pedido_id, v.fecha]));
   db.leido = {}; c.data.filter(v => v.usuario_id !== yo.id).forEach(v => { (db.leido[v.pedido_id] ??= {})[v.usuario_id] = v.fecha; });
   db.pedidos = a.data.map(p => ({...p, videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
-  // shortcut: links firmados de 24 h guardados en memoria; si alguien deja la pestaña abierta más de un día, recargar
-  const rutas = db.pedidos.flatMap(p => p.mensajes.map(m => m.adjunto)).filter(r => r && !db.urls?.[r]);
-  if (rutas.length) { const {data} = await sb.storage.from('chat').createSignedUrls(rutas, 86400);
+  // links firmados de 7 días; si la pestaña lleva más de 6 días abierta se piden de nuevo
+  if (Date.now() - (db.urlsDesde || 0) > 6 * 864e5) { db.urls = {}; db.urlsDesde = Date.now(); }
+  const rutas = db.pedidos.filter(p => !terminado(p)).flatMap(p => p.mensajes.map(m => m.adjunto)).filter(r => r && !db.urls?.[r]);
+  if (rutas.length) { const {data} = await sb.storage.from('chat').createSignedUrls(rutas, 7 * 86400);
     db.urls = {...db.urls, ...Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]))}; }
   pintar();
 }
@@ -272,6 +273,7 @@ const nombre = id => db.perfiles[id]?.nombre || 'Hook.ia';
 const editores = () => Object.values(db.perfiles).filter(u => u.rol === 'editor');
 const titulo = p => yo.rol === 'cliente' ? p.producto : nombre(p.cliente_id);
 
+const terminado = p => p.videos.length > 0 && p.videos.every(x => x.estado === 'aprobado');
 const estado = p => {
   const v = p.videos;
   if (!p.editor_id) return 'Nuevo';
@@ -585,7 +587,7 @@ let chatFiltro = 'todos';
 // Fotos y audios del chat: bucket privado "chat"; se ven con links firmados que crea cargarTodo().
 const ETIQUETAS = ['Foto', 'Nota de voz'];
 const adjunto = m => { const u = m.adjunto && db.urls?.[m.adjunto]; if (!m.adjunto) return '';
-  if (!u) return '<span class="meta">Archivo no disponible</span>';
+  if (!u) return `<span class="meta">${terminado(pedido(m.pedido_id) || {videos: []}) ? 'Archivo borrado al terminar el pedido' : 'Archivo no disponible'}</span>`;
   if (/\.(pdf|docx)$/.test(m.adjunto)) return `<a class="doc" href="${esc(u)}" target="_blank" rel="noopener">${ico('ordenes')}<span>Abrir documento (${m.adjunto.split('.').pop().toUpperCase()})</span></a>`;
   return /\.(webm|ogg|m4a|mp3)$/.test(m.adjunto) ? `<audio controls preload="metadata" src="${esc(u)}"></audio>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="adj" src="${esc(u)}" alt="Foto" loading="lazy"></a>`; };
 async function enviarAdjunto(pid, blob, ext, txt) {
@@ -595,7 +597,7 @@ async function enviarAdjunto(pid, blob, ext, txt) {
   const tipo = blob.type.split(';')[0] || {pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];
   // se re-envuelve: si el archivo viene sin tipo (pasa con .docx en Windows), Supabase lo rechaza como octet-stream
   if (!ok(await sb.storage.from('chat').upload(ruta, new Blob([blob], {type: tipo}), {contentType: tipo}))) return;
-  if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) await cargarTodo();
+  if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) { sb.functions.invoke('avisar-mensaje', {body: {pedido: +pid}}); await cargarTodo(); }
 }
 let grab = null; // grabación de audio en curso
 async function grabar(pid) {
@@ -834,7 +836,11 @@ document.addEventListener('click', async e => {
     r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: false, p_txt: varios ? `[Gancho ${g + 1}] ${txt}` : txt, p_marca: marca});
     if (!r.error) { delete borrador[v.id]; dibujando = null; }
   }
-  if (r && ok(r)) cargarTodo();
+  if (r && ok(r)) {
+    const p = db.pedidos.find(x => x.videos.includes(v));
+    if (a === 'aprobar' && p && p.videos.every(x => x.id === v.id || x.estado === 'aprobado')) sb.functions.invoke('limpiar-pedido', {body: {pedido: p.id}});
+    cargarTodo();
+  }
 });
 
 document.addEventListener('change', async e => {
@@ -879,7 +885,7 @@ document.addEventListener('submit', async e => {
     }
     if (f === 'chat') {
       const t = $('#txt').value.trim(); if (!t) return;
-      if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) await cargarTodo();
+      if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) { sb.functions.invoke('avisar-mensaje', {body: {pedido: +e.target.dataset.id}}); await cargarTodo(); }
     }
     if (f === 'nueva') {
       const doc = $('#briefdoc').files[0];
