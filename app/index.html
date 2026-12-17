@@ -99,6 +99,7 @@ nav .btn svg{stroke-width:2.4}
 .icono{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:#222!important;color:#fff;font-size:19px;cursor:pointer;padding:0;border:0}
 .icono:hover{transform:none;box-shadow:none;background:#2c2c2c!important}.grabando{background:var(--rojo)!important;animation:latir 1.2s infinite}
 @keyframes latir{50%{box-shadow:0 0 0 8px rgba(255,92,92,.25)}}
+.rojo,.orden b.rojo{color:#ff6b6b}.feditor{width:auto;margin:0 8px 0 0}.lista .feditor{width:100%;margin:0 0 8px}
 .doc{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#ffffff14;color:inherit;text-decoration:none}.doc svg{width:18px;height:18px}
 .adj{display:block;max-width:280px;max-height:340px;border-radius:8px;margin:2px 0 4px;object-fit:cover}
 .msg audio{display:block;width:260px;max-width:100%;height:40px;margin:2px 0}
@@ -320,13 +321,17 @@ P.inicio = () => {
   ${tarjetas(act)}`;
 };
 
-P.ordenes = () => `<div class="fila"><h2>Todas las órdenes</h2><span class="sp"></span>${yo.rol !== 'editor' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>${tarjetas(db.pedidos)}`;
+let filtroEditor = ''; // admin: '' = todos, 'no' = sin asignar, o el id del editor
+const porEditor = lista => yo.rol !== 'admin' || !filtroEditor ? lista : lista.filter(p => filtroEditor === 'no' ? !p.editor_id : p.editor_id === filtroEditor);
+const selEditor = () => yo.rol !== 'admin' ? '' : `<select class="feditor" data-feditor aria-label="Filtrar por editor"><option value="">Todos los editores</option><option value="no" ${filtroEditor === 'no' ? 'selected' : ''}>Sin asignar (${db.pedidos.filter(p => !p.editor_id).length})</option>${editores().map(u => `<option value="${esc(u.id)}" ${filtroEditor === u.id ? 'selected' : ''}>${esc(u.nombre)} (${db.pedidos.filter(p => p.editor_id === u.id).length})</option>`).join('')}</select>`;
+P.ordenes = () => `<div class="fila"><h2>Todas las órdenes</h2><span class="sp"></span>${selEditor()}${yo.rol !== 'editor' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>${tarjetas(porEditor(db.pedidos))}`;
 
 const tarjetas = lista => lista.length ? `<div class="grid">${lista.map(p => {
   const [c, txt] = plazo(p), hechos = p.videos.filter(v => v.estado !== 'pendiente').length;
   return `<a class="card orden" href="#/orden/${p.id}">
     <div class="fila"><b>${esc(titulo(p))}</b><span class="sp"></span>${tag(estado(p))}<span class="meta">${p.videos.length} vid</span></div>
     <div class="fila meta"><span>${esc(yo.rol === 'cliente' ? 'Plan ' + p.plan : p.producto)}</span><span class="sp"></span><span class="${c}">${txt}</span></div>
+    ${yo.rol === 'admin' ? `<div class="meta">Editor: <b class="${p.editor_id ? '' : 'rojo'}">${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</b></div>` : ''}
     <div class="barra"><i class="b-${c}" style="width:${Math.max(4, hechos / Math.max(1, p.videos.length) * 100)}%"></i></div></a>`;
 }).join('')}</div>` : '<div class="vacio">No hay órdenes todavía.</div>';
 
@@ -555,19 +560,19 @@ const porRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.estado 
 P.chats = id => {
   const p = id && pedido(id);
   if (p && sinLeer(p)) { db.visto[p.id] = new Date().toISOString(); sb.from('visto').upsert({pedido_id: p.id, usuario_id: yo.id, fecha: db.visto[p.id]}).then(ok); }
-  const lista = [...db.pedidos].filter(x => chatFiltro !== 'noleidos' || sinLeer(x) > 0)
+  const lista = porEditor(db.pedidos).filter(x => chatFiltro !== 'noleidos' || sinLeer(x) > 0)
     .sort((a, b) => new Date(b.mensajes.at(-1)?.creado || b.creado) - new Date(a.mensajes.at(-1)?.creado || a.creado));
   const ini = x => esc(titulo(x).charAt(0).toUpperCase());
   const item = x => { const m = x.mensajes.at(-1), n = sinLeer(x);
     return `<a class="item ${x === p ? 'on' : ''} ${n ? 'nuevo' : ''}" href="#/chat/${x.id}" data-q="${esc((titulo(x) + ' ' + x.producto + ' ' + x.mensajes.map(m => m.txt).join(' ')).toLowerCase())}">
-      <span class="av">${ini(x)}</span><div class="txt"><div class="l1"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}</span><span class="hora">${cuando(m?.creado || x.creado)}</span></div>
+      <span class="av">${ini(x)}</span><div class="txt"><div class="l1"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}${yo.rol === 'admin' ? ' · ' + esc(x.editor_id ? nombre(x.editor_id) : 'sin editor') : ''}</span><span class="hora">${cuando(m?.creado || x.creado)}</span></div>
       <div class="l2">${m?.autor_id === yo.id ? check(x, m) : ''}<span class="prev">${esc(m ? m.txt.slice(0, 80) : `${estado(x)} · ${x.videos.length} videos`)}</span>${n ? `<span class="nleer">${n}</span>` : ''}</div></div></a>`; };
   let ultDia = '';
   const burbuja = m => { const d = dia(m.creado), sep = d !== ultDia ? `<div class="dia">${d}</div>` : ''; ultDia = d; const r = db.perfiles[m.autor_id]?.rol || 'admin';
     return `${sep}<div class="msg ${m.autor_id === yo.id ? 'yo' : ''}">${m.autor_id !== yo.id ? `<span class="autor r-${r}">${esc(nombre(m.autor_id))} · ${ROL[r]}</span>` : ''}${adjunto(m)}${m.adjunto && ETIQUETAS.includes(m.txt) ? '' : esc(m.txt)}<span class="pie">${hora(m.creado)}${m.autor_id === yo.id ? check(p, m) : ''}</span></div>`; };
   return `<div class="chat ${p ? 'abierto' : ''}"><div class="lista"><h2>Chats</h2>
     <input class="buscar" id="buscar-chat" placeholder="Buscar una marca o mensaje" aria-label="Buscar chats" autocomplete="off">
-    <div class="pills">${[['todos', 'Todos'], ['noleidos', 'No leídos']].map(([k, t]) => `<button type="button" data-chatf="${k}" class="${chatFiltro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${selEditor()}<div class="pills">${[['todos', 'Todos'], ['noleidos', 'No leídos']].map(([k, t]) => `<button type="button" data-chatf="${k}" class="${chatFiltro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="items">${lista.map(item).join('') || '<div class="vacio">Sin chats.</div>'}</div></div>
     <div class="conv">${p ? `<div class="conv-cab"><a class="volver" href="#/chats" aria-label="Volver">‹</a><span class="av">${ini(p)}</span><div><b>${esc(titulo(p))}</b> <span class="meta">#${p.id}</span><div class="meta">${esc(p.producto)} · ${esc([p.cliente_id, p.editor_id].filter(Boolean).map(nombre).join(', '))}, Hook.ia</div></div><span class="sp"></span><a class="btn sec" href="#/orden/${p.id}">Ver orden</a></div>
       <div class="msgs" id="msgs">${p.mensajes.map(burbuja).join('') || '<div class="dia">Escribe el primer mensaje</div>'}</div>
@@ -833,6 +838,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', async e => {
+  if (e.target.matches('[data-feditor]')) { filtroEditor = e.target.value; return pintar(); }
   const el = e.target, c = el.dataset.campo;
   if (el.dataset.filtro) { filtro[el.dataset.filtro] = el.value; return pintar(); }
   if (el.dataset.ver) return el.dataset.ver.split(' ').forEach(id => { $('#' + id).type = el.checked ? 'text' : 'password'; });
