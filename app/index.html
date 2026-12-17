@@ -99,6 +99,7 @@ nav .btn svg{stroke-width:2.4}
 .icono{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:#222!important;color:#fff;font-size:19px;cursor:pointer;padding:0;border:0}
 .icono:hover{transform:none;box-shadow:none;background:#2c2c2c!important}.grabando{background:var(--rojo)!important;animation:latir 1.2s infinite}
 @keyframes latir{50%{box-shadow:0 0 0 8px rgba(255,92,92,.25)}}
+.doc{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#ffffff14;color:inherit;text-decoration:none}.doc svg{width:18px;height:18px}
 .adj{display:block;max-width:280px;max-height:340px;border-radius:8px;margin:2px 0 4px;object-fit:cover}
 .msg audio{display:block;width:260px;max-width:100%;height:40px;margin:2px 0}
 .escribir input{flex:1;border-radius:999px;border:0;background:#222;padding:12px 18px}.escribir button{border-radius:999px;width:46px;height:46px;padding:0}
@@ -342,7 +343,7 @@ P.orden = id => {
     <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
     <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${precio(p)})</label></div>` : ''}
   ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
-  <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p></details>
+  <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p>${p.mensajes.filter(m => /\.(pdf|docx)$/.test(m.adjunto || '')).map(m => `<p>${adjunto(m)} <span class="meta">${esc(m.txt)}</span></p>`).join('')}</details>
   ${fichaMarca(p)}
   <datalist id="tipos">${TIPOS.map(t => `<option value="${t}">`).join('')}</datalist>
   ${p.videos.map(v => video(p, v)).join('')}`;
@@ -580,12 +581,13 @@ let chatFiltro = 'todos';
 const ETIQUETAS = ['Foto', 'Nota de voz'];
 const adjunto = m => { const u = m.adjunto && db.urls?.[m.adjunto]; if (!m.adjunto) return '';
   if (!u) return '<span class="meta">Archivo no disponible</span>';
+  if (/\.(pdf|docx)$/.test(m.adjunto)) return `<a class="doc" href="${esc(u)}" target="_blank" rel="noopener">${ico('ordenes')}<span>Abrir documento (${m.adjunto.split('.').pop().toUpperCase()})</span></a>`;
   return /\.(webm|ogg|m4a|mp3)$/.test(m.adjunto) ? `<audio controls preload="metadata" src="${esc(u)}"></audio>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="adj" src="${esc(u)}" alt="Foto" loading="lazy"></a>`; };
 async function enviarAdjunto(pid, blob, ext, txt) {
   if (blob.size > 10 * 1024 * 1024) return avisar('El archivo pesa más de 10 MB');
   const ruta = `${pid}/${crypto.randomUUID()}.${ext}`;
   avisar('Enviando…');
-  if (!ok(await sb.storage.from('chat').upload(ruta, blob, {contentType: blob.type.split(';')[0]}))) return;
+  if (!ok(await sb.storage.from('chat').upload(ruta, blob, {contentType: blob.type.split(';')[0] || {pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext]}))) return;
   if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) await cargarTodo();
 }
 let grab = null; // grabación de audio en curso
@@ -626,7 +628,8 @@ P.nueva = () => yo.rol === 'editor' ? P.inicio() : `<h2>Nuevo pedido</h2><form c
   <label for="producto">Producto o marca</label><input id="producto" required>
   <label for="formato">Formato</label><select id="formato"><option>Vertical 9:16</option><option>Horizontal 16:9</option></select>
   ${yo.rol === 'cliente' ? '<label class="casilla"><input type="checkbox" id="relleno"> Que el equipo de Hook.ia rellene el brief por mí</label>' : ''}
-  <label for="brief">Brief: a quién le vendes, qué problema resuelve, links del producto y referencias</label><textarea id="brief" required></textarea>
+  <label for="brief">Brief: a quién le vendes, qué problema resuelve, links del producto y referencias</label><textarea id="brief" required placeholder="Escríbelo aquí o sube tu documento abajo"></textarea>
+  <label for="briefdoc">¿Ya tienes el brief en un documento? Súbelo (PDF o Word .docx, máx. 10 MB)</label><input type="file" id="briefdoc" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
   <p><button>Enviar pedido</button></p></form>`;
 
 P.usuarios = () => {
@@ -834,7 +837,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.planDe) { if (ok(await sb.from('perfiles').update({plan: el.value || null}).eq('id', el.dataset.planDe))) { avisar('Plan guardado'); cargarTodo(); } return; }
   if (el.id === 'cli' && db.perfiles[el.value]?.plan) $('#plan').value = db.perfiles[el.value].plan;
   if (['cli', 'plan'].includes(el.id) && $('#custom')) { const on = $('#plan').value === 'Personalizado'; $('#custom').hidden = !on; ['#cv', '#cp'].forEach(s => { $(s).required = on; }); return; }
-  if (el.id === 'relleno') { $('#brief').required = !el.checked; return; }
+  if (el.id === 'relleno' || el.id === 'briefdoc') { $('#brief').required = !$('#relleno')?.checked && !$('#briefdoc').files.length; if (el.id === 'relleno') return; }
+  if (el.id === 'briefdoc') { const d = el.files[0]; if (d && (!/\.(pdf|docx)$/i.test(d.name) || d.size > 10 * 1024 * 1024)) { el.value = ''; $('#brief').required = !$('#relleno')?.checked; avisar('Sube un PDF o un Word (.docx) de máximo 10 MB'); } return; }
   if (!c) return;
   if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
     const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
@@ -870,10 +874,11 @@ document.addEventListener('submit', async e => {
       if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) await cargarTodo();
     }
     if (f === 'nueva') {
-      const brief = $('#relleno')?.checked ? `[Lo rellena Hook.ia] ${$('#brief').value.trim() || 'El cliente pidió que el equipo rellene el brief con su marca y su chat.'}` : $('#brief').value;
+      const doc = $('#briefdoc').files[0];
+      const brief = $('#relleno')?.checked ? `[Lo rellena Hook.ia] ${$('#brief').value.trim() || 'El cliente pidió que el equipo rellene el brief con su marca y su chat.'}` : $('#brief').value.trim() || `Brief en el documento adjunto: ${doc?.name}`;
       const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: brief, p_cliente: $('#cli')?.value || null,
         ...($('#plan').value === 'Personalizado' ? {p_videos: +$('#cv').value, p_precio: +$('#cp').value, p_entrega: $('#cf').value || null} : {})});
-      if (ok(r)) { location.hash = '#/orden/' + r.data; await cargarTodo(); }
+      if (ok(r)) { if (doc) await enviarAdjunto(r.data, doc, doc.name.split('.').pop().toLowerCase(), `Brief: ${doc.name}`.slice(0, 200)); location.hash = '#/orden/' + r.data; await cargarTodo(); }
     }
     if (f in CAMPOS) {
       const fila = {...Object.fromEntries(new FormData(e.target)), cliente_id: e.target.dataset.cliente}, id = e.target.dataset.id;
