@@ -762,7 +762,8 @@ async function entrarCon(user) {
   if (ac.data && !ac.data.length) return pedirAceptacion();
   yo = r.data;
   let t;// recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
-  sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, () => {
+  sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, e => {
+    if (e.table === 'visto' && e.new?.usuario_id === yo.id) return; // mi propio "visto" no necesita recargar todo
     clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !grab && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
   }).subscribe();
   if (!location.hash) location.hash = '#/inicio';
