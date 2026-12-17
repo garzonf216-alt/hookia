@@ -587,7 +587,9 @@ async function enviarAdjunto(pid, blob, ext, txt) {
   if (blob.size > 10 * 1024 * 1024) return avisar('El archivo pesa más de 10 MB');
   const ruta = `${pid}/${crypto.randomUUID()}.${ext}`;
   avisar('Enviando…');
-  if (!ok(await sb.storage.from('chat').upload(ruta, blob, {contentType: blob.type.split(';')[0] || {pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext]}))) return;
+  const tipo = blob.type.split(';')[0] || {pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];
+  // se re-envuelve: si el archivo viene sin tipo (pasa con .docx en Windows), Supabase lo rechaza como octet-stream
+  if (!ok(await sb.storage.from('chat').upload(ruta, new Blob([blob], {type: tipo}), {contentType: tipo}))) return;
   if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) await cargarTodo();
 }
 let grab = null; // grabación de audio en curso
