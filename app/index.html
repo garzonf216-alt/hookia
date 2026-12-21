@@ -412,11 +412,13 @@ const CAMPOS = {
   productos: [['nombre', 'Nombre del producto', 0, 'Ej.: Crema hidratante 50 ml'], ['descripcion', '¿Qué es y para qué sirve?', 1, 'En 2 o 3 frases, como se lo contarías a un amigo'],
     ['beneficios', 'Beneficios principales', 1, 'Ej.: hidrata 24 h, no deja grasa, olor suave'],
     ['diferenciador', '¿Qué lo hace distinto?', 1, 'Ej.: es el único con ácido hialurónico vegano', 1], ['audiencia', 'Público de este producto (si cambia)', 1, '', 1],
-    ['ubicacion', 'Dónde se vende', 0, 'Ej.: tienda online, Colombia y México', 1], ['drive', 'Carpeta de Drive con fotos', 0, 'https://drive.google.com/…', 1]],
+    ['ubicacion', 'Dónde se vende', 0, 'Ej.: tienda online, Colombia y México', 1], ['drive', 'Fotos del producto (link de Drive o de tu tienda)', 0, 'https://drive.google.com/… o la página del producto']],
   avatares: [['nombre', 'Nombre', 0, 'Ej.: Laura'], ['genero', 'Género', 0, 'Mujer / Hombre'], ['edad', 'Edad', 0, 'Ej.: 30-35 años'],
     ['tono', 'Tono', 0, 'Ej.: amiga que recomienda', 1], ['acento', 'Acento', 0, 'Ej.: colombiano neutro', 1], ['vestimenta', 'Vestimenta', 0, 'Ej.: casual, colores claros', 1],
     ['escenario', 'Escenario', 0, 'Ej.: baño o habitación luminosa', 1], ['foto', 'Link de una foto de referencia', 0, 'https://…', 1]],
 };
+// Obligatorio para el cliente: lo que solo él sabe. El resto lo investiga Hook.ia con su web; el admin puede guardar incompleto.
+const OBLIGATORIOS = {marcas: ['web'], productos: ['descripcion', 'beneficios', 'drive'], avatares: []};
 const esLink = t => /^https?:\/\/\S+$/.test(t);
 const foto = a => esLink(a.foto) ? `<img class="avatar" src="${esc(a.foto)}" alt="Foto de ${esc(a.nombre)}">` : '';
 // Estilos de subtítulos: miniaturas animadas en CSS; se guarda el nombre en marcas.subtitulos.
@@ -446,11 +448,11 @@ const subtitulos = (t, v) => `<div class="ancho"><label>${esc(t)} <span class="m
   <div class="subs">${SUBS.map(([n, c, css = '', emo]) => `<button type="button" class="sub ${v === n ? 'on' : ''}" data-sub="${n}" aria-pressed="${v === n}"><span class="mini s-${c}" style="${css}">${c === 'titular' ? '<span class="top">3 TIPS PARA TU PIEL</span>' : ''}<span class="lin">${muestra(c, emo)}</span></span><small>${n}</small></button>`).join('')}</div></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b) return;
   b.form.subtitulos.value = b.dataset.sub; b.parentElement.querySelectorAll('.sub').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
-const campo = (fila, [k, t, largo, ej]) => k === 'subtitulos' ? subtitulos(t, fila[k] ?? '') : `<div><label>${esc(t)}${largo
-    ? `<textarea name="${k}" maxlength="4000" placeholder="${esc(ej)}" rows="2">${esc(fila[k] ?? '')}</textarea>`
-    : `<input name="${k}" value="${esc(fila[k] ?? '')}" placeholder="${esc(ej)}" maxlength="${k === 'nombre' ? 200 : 500}" ${k === 'nombre' ? 'required' : ''}>`}</label></div>`;
+const campo = (fila, [k, t, largo, ej], req) => k === 'subtitulos' ? subtitulos(t, fila[k] ?? '') : `<div><label>${esc(t)}${req ? ' *' : ''}${largo
+    ? `<textarea name="${k}" maxlength="4000" placeholder="${esc(ej)}" rows="2" ${req ? 'required' : ''}>${esc(fila[k] ?? '')}</textarea>`
+    : `<input name="${k}" value="${esc(fila[k] ?? '')}" placeholder="${esc(ej)}" maxlength="${k === 'nombre' ? 200 : 500}" ${req ? 'required' : ''}>`}</label></div>`;
 const formulario = (tabla, cid, fila = {}) => `<form data-form="${tabla}" data-id="${fila.id ?? ''}" data-cliente="${esc(cid)}">
-  <div class="dos">${CAMPOS[tabla].filter(c => !c[4]).map(c => campo(fila, c)).join('')}</div>
+  <div class="dos">${CAMPOS[tabla].filter(c => !c[4]).map(c => campo(fila, c, c[0] === 'nombre' || yo.rol === 'cliente' && OBLIGATORIOS[tabla].includes(c[0]))).join('')}</div>
   <details class="mas"><summary>Más detalles (opcional)</summary><div class="dos">${CAMPOS[tabla].filter(c => c[4]).map(c => campo(fila, c)).join('')}</div></details>
   <p class="fila"><button>Guardar</button>${fila.id ? `<button type="button" class="sec" data-act="eliminar" data-tabla="${tabla}" data-id="${fila.id}">Eliminar</button>` : ''}</p></form>`;
 P.marca = id => {
@@ -463,10 +465,10 @@ P.marca = id => {
   const pasos = [['Tu marca', !!m], ['Tu producto', de('productos').length > 0], ['Tu avatar', de('avatares').length > 0]];
   const paso = (n, t) => `<div class="fila paso"><span class="num ${pasos[n - 1][1] ? 'hecho' : ''}">${pasos[n - 1][1] ? '✓' : n}</span><h3>${t}</h3></div>`;
   return `<h1>${cli ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h1>
-  <p class="meta bajada">Se llena una sola vez y nos sirve para todos tus videos. Te toma unos 5 minutos y solo el nombre del producto es obligatorio.</p>
+  <p class="meta bajada">Se llena una sola vez y nos sirve para todos tus videos. Te toma unos 5 minutos y solo lo marcado con * es obligatorio; lo demás lo investigamos nosotros.</p>
   <div class="pasos">${pasos.map(([t, ok], i) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : i + 1} ${t}</span>`).join('<i></i>')}</div>
-  ${m?.relleno ? `<div class="card aviso"><b>${cli ? 'Nuestro equipo está rellenando tu marca' : 'El cliente pidió que Hook.ia rellene su marca'}</b><p class="meta" style="margin:4px 0 0">${cli ? 'Lo haremos con tu web y te avisaremos por el chat. Si quieres, puedes completar o corregir lo que veas abajo.' : 'Usa su web o Instagram: ' + esc(m.web || '(no lo dejó)')}</p></div>`
-    : cli ? `<form class="card atajo" data-form="marcas" data-cliente="${esc(cid)}"><div><b>¿No tienes tiempo?</b> Déjanos tu web o Instagram y nuestro equipo lo rellena por ti.</div>
+  ${m?.relleno ? `<div class="card aviso"><b>${cli ? 'Nuestro equipo está rellenando tu marca' : 'El cliente pidió que Hook.ia rellene su marca'}</b><p class="meta" style="margin:4px 0 0">${cli ? 'Rellenamos los datos de tu marca con tu web. Tu producto sí tienes que agregarlo tú en el paso 2: así sabemos exactamente qué vendes.' : 'Usa su web o Instagram: ' + esc(m.web || '(no lo dejó)')}</p></div>`
+    : cli ? `<form class="card atajo" data-form="marcas" data-cliente="${esc(cid)}"><div><b>¿No tienes tiempo?</b> Déjanos tu web o Instagram y rellenamos los datos de tu marca. Tu producto (paso 2) sí lo agregas tú.</div>
       <div class="fila"><input name="web" placeholder="https://tumarca.com o @tumarca" required maxlength="500" aria-label="Web o Instagram" style="flex:1;min-width:200px"><input type="hidden" name="relleno" value="true"><button>Que lo rellene Hook.ia</button></div></form>` : ''}
   ${paso(1, 'Tu marca')}<div class="card">${formulario('marcas', cid, m)}</div>
   ${paso(2, 'Tu producto')}${guardados('productos')}${nuevo('productos', de('productos').length ? 'Agregar otro producto' : 'Agregar producto')}
@@ -627,7 +629,9 @@ document.addEventListener('input', e => { if (e.target.id !== 'buscar-chat') ret
 document.addEventListener('click', e => { const b = e.target.closest('[data-chatf]'); if (b) { chatFiltro = b.dataset.chatf; pintar(); } });
 P.chat = P.chats;
 
-P.nueva = () => yo.rol === 'editor' ? P.inicio() : `<h2>Nuevo pedido</h2><form class="card" data-form="nueva">
+P.nueva = () => yo.rol === 'editor' ? P.inicio()
+  : yo.rol === 'cliente' && !db.productos.some(x => x.cliente_id === yo.id) ? `<h2>Nuevo pedido</h2><div class="card aviso"><b>Primero agrega tu producto</b><p class="meta">Necesitamos saber qué vendes para escribir tus guiones. Te toma 2 minutos.</p><a class="btn" href="#/marca">Agregar producto</a></div>`
+  : `<h2>Nuevo pedido</h2><form class="card" data-form="nueva">
   ${yo.rol === 'admin' ? `<label for="cli">Cliente</label><select id="cli" required><option value="">Elige el cliente…</option>${Object.values(db.perfiles).filter(u => u.rol === 'cliente').sort((a, b) => a.nombre.localeCompare(b.nombre)).map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}${u.plan ? ' · Plan ' + esc(u.plan) : ''}</option>`).join('')}</select>` : ''}
   <label for="plan">Plan</label><select id="plan" ${yo.plan ? 'disabled' : ''}>${Object.entries(PLANES).map(([k, v]) => `<option value="${k}" ${k === yo.plan ? 'selected' : ''}>${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}${yo.rol === 'admin' ? '<option value="Personalizado">Personalizado · tú eliges videos, precio y fecha</option>' : ''}</select>
   ${yo.rol === 'admin' ? `<div class="dos" id="custom" hidden><div><label for="cv">Cantidad de videos</label><input id="cv" type="number" min="1" max="100" value="3"></div>
