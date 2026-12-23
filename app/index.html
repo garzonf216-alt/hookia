@@ -206,6 +206,7 @@ nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:h
 .atajo{display:grid;gap:12px;border-color:rgba(123,47,255,.45);background:linear-gradient(180deg,#160f24,#0c0c0c 80%)}
 .ganchos{padding:0;margin:12px 0 0}
 .casilla{display:flex;align-items:center;gap:10px;color:var(--text);margin-top:16px;cursor:pointer}.casilla input{width:auto;accent-color:var(--lime)}
+@media(max-width:800px){main button,main .btn{min-height:44px}}
 </style>
 </head>
 <body>
@@ -215,15 +216,17 @@ nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:h
 
 <script src="config.js"></script>
 <script src="catalogo.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
-const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:189},Growth:{videos:10,precio:329},Mensual:{videos:20,precio:600}};
-const RONDAS = 3, HOOKS = 3;
+const OFERTA = Date.now() < Date.parse('2027-01-01T00:00:00-05:00'); // misma oferta que hookia.co; el precio que vale lo pone precio_plan() en la base
+const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:OFERTA?159:189},Growth:{videos:10,precio:OFERTA?279:329},Mensual:{videos:20,precio:600}};
+const HOOKS = 3, rondas = p => p.plan === 'Prueba' ? 2 : 3;
 // Cada video se entrega en HOOKS versiones (una por gancho); `url` guarda la 1ª por compatibilidad.
 const ganchos = v => v.ganchos?.length ? v.ganchos : [v.url].filter(Boolean);
 const verGancho = {}; // qué versión mira cada quien en cada video
 document.addEventListener('click', e => { const b = e.target.closest('[data-gancho]'); if (!b) return;
   verGancho[b.dataset.v] = +b.dataset.gancho; delete borrador[b.dataset.v]; dibujando = null; pintar(); });
+const formato = (p, v) => v.formato || p.formato;
 const precio = p => p.precio ?? PLANES[p.plan]?.precio ?? 0; // las órdenes personalizadas guardan su propio precio
 const TARIFA_EDITOR = 8; // USD por video aprobado; shortcut: igual para todos, pasar a perfiles.tarifa si cambia por editor
 const estrellas = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
@@ -242,31 +245,43 @@ const ICO = {inicio: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
 const ico = k => ICO[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>` : '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let dibujando = null, trazo = null; const borrador = {}, verMarca = {}; // marcas sobre el video
+let dibujando = null, trazo = null; const previa = {}, borrador = {}, verMarca = {}; // marcas sobre el video
 let sb, yo = null, db = {pedidos: [], perfiles: {}, visto: {}};
 
 // ---------- datos (Supabase filtra por usuario: cada uno recibe solo lo suyo) ----------
 async function cargarTodo() {
-  const [a, b, c, d, e, g] = await Promise.all([
-    sb.from('pedidos').select('*, videos(*), mensajes(*)').order('creado', {ascending: false}),
-    sb.from('perfiles').select('*'), // '*' para que siga funcionando antes y después de añadir columnas
+  const [a, b, c, d, e, g, din, gan, his] = await Promise.all([
+    sb.from('pedidos').select('id, cliente_id, editor_id, producto, formato, brief, entrega, pago, creado, cancelado, videos(*), mensajes(*)').order('creado', {ascending: false}),
+    sb.rpc('perfiles_visibles', {}),
     sb.from('visto').select('pedido_id, usuario_id, fecha'),
-    sb.from('marcas').select('*'), sb.from('productos').select('*').order('id'), sb.from('avatares').select('*').order('id')]);
-  const err = [a, b, c, d, e, g].find(r => r.error)?.error; if (err) return avisar(err.message);
+    sb.from('marcas').select('*'), sb.from('productos').select('*').order('id'), sb.from('avatares').select('*').order('id'),
+    sb.rpc('pedidos_dinero', {}), sb.rpc('ganancias', {}),
+    yo.rol === 'admin' ? sb.from('historial').select('*').order('id', {ascending: false}).limit(500) : {data: []}]);
+  if (!yo) return; // cerró sesión mientras cargaba
+  const err = [a, b, c, d, e, g, din, gan, his].find(r => r.error)?.error; if (err) return db.listo ? avisar(traducir(err)) : reintentar(err);
+  db.listo = true; db.ganancias = gan.data; db.historial = his.data;
+  const dinero = Object.fromEntries(din.data.map(x => [x.id, x])); // plan y precio: el editor no los recibe
   db.marcas = Object.fromEntries(d.data.map(m => [m.cliente_id, m])); db.productos = e.data; db.avatares = g.data;
   db.perfiles = Object.fromEntries(b.data.map(u => [u.id, u]));
   db.visto = Object.fromEntries(c.data.filter(v => v.usuario_id === yo.id).map(v => [v.pedido_id, v.fecha]));
   db.leido = {}; c.data.filter(v => v.usuario_id !== yo.id).forEach(v => { (db.leido[v.pedido_id] ??= {})[v.usuario_id] = v.fecha; });
-  db.pedidos = a.data.map(p => ({...p, videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
+  db.pedidos = a.data.map(p => ({...p, ...dinero[p.id], videos: p.videos.sort((x, y) => x.n - y.n), mensajes: p.mensajes.sort((x, y) => new Date(x.creado) - new Date(y.creado))}));
   // links firmados de 7 días; si la pestaña lleva más de 6 días abierta se piden de nuevo
   if (Date.now() - (db.urlsDesde || 0) > 6 * 864e5) { db.urls = {}; db.urlsDesde = Date.now(); }
-  const rutas = db.pedidos.filter(p => !terminado(p)).flatMap(p => p.mensajes.map(m => m.adjunto)).filter(r => r && !db.urls?.[r]);
+  const rutas = db.pedidos.flatMap(p => p.mensajes.map(m => m.adjunto).filter(r => r && (!terminado(p) || /\.(pdf|docx)$/.test(r)))).filter(r => !db.urls?.[r]);
   if (rutas.length) { const {data} = await sb.storage.from('chat').createSignedUrls(rutas, 7 * 86400);
     db.urls = {...db.urls, ...Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]))}; }
   pintar();
 }
 const avisar = msg => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 4500); };
-const ok = r => { if (r.error) { avisar(r.error.message); return false; } return true; };
+const sinRed = e => e?.status === 0 || /fetch|network|failed to send/i.test(e?.message || '');
+const traducir = e => sinRed(e) ? 'Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'
+  : /jwt|token/i.test(e.message) ? 'Tu sesión venció. Sal y vuelve a entrar.' : /row-level security|permission denied/i.test(e.message) ? 'No tienes permiso para hacer eso.'
+  : /different from the old/i.test(e.message) ? 'La contraseña nueva debe ser distinta de la actual.' : e.message;
+const ok = r => { if (r.error) { avisar(traducir(r.error)); return false; } return true; };
+function reintentar(e) { $('#app').innerHTML = `<div class="card" style="max-width:480px;margin:40px auto"><h3>No pudimos cargar tu cuenta</h3><p class="meta">${esc(traducir(e))}</p><button data-act="recargar">Reintentar</button></div>`; vista = null; }
+const avisarChat = pid => sb.functions.invoke('avisar-mensaje', {body: {pedido: +pid}}); // correo a quien no lo haya leído
+const hoyTxt = () => new Date().toLocaleDateString('sv');
 const pedido = id => db.pedidos.find(p => p.id === +id);
 const vid = id => db.pedidos.flatMap(p => p.videos).find(v => v.id === +id);
 const nombre = id => db.perfiles[id]?.nombre || 'Hook.ia';
@@ -274,37 +289,57 @@ const editores = () => Object.values(db.perfiles).filter(u => u.rol === 'editor'
 const titulo = p => yo.rol === 'cliente' ? p.producto : nombre(p.cliente_id);
 
 const terminado = p => p.videos.length > 0 && p.videos.every(x => x.estado === 'aprobado');
+const vivos = () => db.pedidos.filter(p => !p.cancelado);
 const estado = p => {
   const v = p.videos;
+  if (p.cancelado) return 'Cancelado';
+  if (terminado(p)) return 'Aprobado';
   if (!p.editor_id) return 'Nuevo';
   if (v.some(x => x.estado === 'corrección')) return 'Corrección';
-  if (v.every(x => x.estado === 'aprobado')) return 'Aprobado';
   if (v.every(x => x.estado !== 'pendiente')) return 'Entregado';
   if (!v.some(x => x.guion_estado === 'aprobado')) return 'Esperando guion';
   return 'En producción';
 };
 const tag = e => `<span class="tag t-${esc(e).replace(/ /g, '-')}">${esc(e)}</span>`;
 const sinLeer = p => p.mensajes.filter(m => m.autor_id !== yo.id && (!db.visto[p.id] || new Date(m.creado) > new Date(db.visto[p.id]))).length;
+const activa = p => !['Aprobado', 'Cancelado'].includes(estado(p));
 const plazo = p => {
+  if (p.cancelado) return ['ok', 'Cancelado'];
   if (['Entregado', 'Aprobado'].includes(estado(p))) return ['ok', 'Entregado'];
+  if (!p.entrega) return ['ok', 'Fecha al aprobar los guiones'];
   const d = Math.round((new Date(p.entrega + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
   return d < 0 ? ['mal', `⚠ Vencido hace ${-d} día(s)`] : d === 0 ? ['hoy', 'Vence hoy'] : ['ok', `Faltan ${d} día(s)`];
 };
-const pendientes = () => db.pedidos.flatMap(p => p.videos.filter(v => v.estado === 'corrección').map(v => ({p, v})));
+const pendientes = () => vivos().flatMap(p => p.videos.filter(v => v.estado === 'corrección').map(v => ({p, v})));
 const preview = (url, formato, vid = 0) => {
   const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
   const cls = formato.includes('16:9') ? 'tel h' : 'tel';
   const lienzo = `<canvas aria-label="Marcas sobre el video"></canvas>`;
-  if (m) return `<div class="${cls}" data-tel="${vid}"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" title="Video"></iframe>${lienzo}</div>`;
-  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return `<div class="${cls}" data-tel="${vid}"><video src="${esc(url)}" controls playsinline></video>${lienzo}</div>`;
+  if (m) return `<div class="${cls}" data-tel="${vid}" data-k="${esc(url)}"><iframe src="https://drive.google.com/file/d/${m[1]}/preview" allow="autoplay" title="Video"></iframe>${lienzo}</div>`;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return `<div class="${cls}" data-tel="${vid}" data-k="${esc(url)}"><video src="${esc(url)}" controls playsinline></video>${lienzo}</div>`;
   return '';
 };
 
 // ---------- páginas ----------
 const P = {};
+P.noexiste = () => '<h2>Esta página no existe</h2><div class="card"><p>El enlace está mal escrito o no es para tu tipo de cuenta.</p><a class="btn" href="#/inicio">Ir a Inicio</a></div>';
+
+// Lo que el admin tiene que mover hoy, sacado de los pedidos.
+const tareas = () => vivos().filter(activa).flatMap(p => {
+  const v = p.videos, t = [], n = f => v.filter(f).length, d = p.entrega && plazo(p);
+  const escribir = n(x => !x.dialogo && !x.visual), cambios = n(x => x.guion_estado === 'cambios'), enviar = porEnviar(p).filter(x => x.guion_estado === 'borrador').length, corr = n(x => x.estado === 'corrección');
+  if (!p.pago) t.push('confirmar el pago');
+  if (!p.editor_id) t.push('asignar editor');
+  if (escribir) t.push(`escribir ${escribir} guion(es)`);
+  if (cambios) t.push(`ajustar ${cambios} guion(es)`);
+  if (enviar) t.push(`enviar ${enviar} guion(es) al cliente`);
+  if (corr) t.push(`${corr} corrección(es) en curso`);
+  if (d && d[0] !== 'ok') t.push(d[1].toLowerCase());
+  return t.length ? [{p, t, urgente: d?.[0] === 'mal'}] : [];
+}).sort((a, b) => b.urgente - a.urgente);
 
 P.inicio = () => {
-  const act = db.pedidos.filter(p => estado(p) !== 'Aprobado');
+  const act = db.pedidos.filter(activa);
   const marca = db.marcas[yo.id], deCli = t => db[t].filter(x => x.cliente_id === yo.id), vids = db.pedidos.flatMap(p => p.videos);
   const pasos = [['Llena tu marca', !!marca, '#/marca'], ['Agrega un producto', deCli('productos').length > 0, '#/marca'], ['Agrega un avatar', deCli('avatares').length > 0, '#/marca'],
     ['Haz tu primer pedido', db.pedidos.length > 0, '#/nueva'], ['Aprueba tu primer guion', vids.some(v => v.guion_estado === 'aprobado'), '#/guiones'], ['Aprueba tu primer video', vids.some(v => v.estado === 'aprobado'), '#/revisar']];
@@ -319,6 +354,7 @@ P.inicio = () => {
     <a class="card" href="#/chats"><span class="cab">Chats sin leer</span><b>${db.pedidos.filter(p => sinLeer(p) > 0).length}</b></a>
     ${yo.rol === 'cliente' ? `<a class="card" href="#/revisar"><span class="cab">Videos por revisar</span><b>${porRevisar()}</b></a>` : `<a class="card" href="#/correcciones"><span class="cab">Correcciones</span><b>${pendientes().length}</b></a>`}
   </div>
+  ${yo.rol === 'admin' ? `<div class="card"><b>Qué hacer hoy</b>${tareas().map(({p, t, urgente}) => `<p style="margin:10px 0 0"><a href="#/orden/${p.id}">${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</a> <span class="${urgente ? 'mal' : 'meta'}">${esc(t.join(', '))}</span></p>`).join('') || '<p class="meta">Nada pendiente.</p>'}</div>` : ''}
   <div class="fila"><h2>Órdenes en curso</h2><span class="sp"></span>${yo.rol === 'cliente' ? '<a class="btn" href="#/nueva">+ Nuevo pedido</a>' : ''}</div>
   ${tarjetas(act)}`;
 };
@@ -341,14 +377,25 @@ P.orden = id => {
   const p = pedido(id); if (!p) return '<div class="vacio">Orden no encontrada.</div>';
   const admin = yo.rol === 'admin';
   return `<div class="fila"><h2 style="margin:0">${esc(nombre(p.cliente_id))} · ${esc(p.producto)}</h2>${tag(estado(p))}</div>
-  <p class="meta">#${p.id} · Plan ${esc(p.plan)} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega <span class="${plazo(p)[0]}">${esc(p.entrega)}</span> · Editor: ${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</p>
+  <p class="meta">#${p.id} ${p.plan ? '· Plan ' + esc(p.plan) + ' ' : ''}· ${p.videos.length} video(s) × ${HOOKS} hooks · Entrega <span class="${plazo(p)[0]}">${esc(p.entrega || 'al aprobar los guiones')}</span> · Editor: ${esc(p.editor_id ? nombre(p.editor_id) : 'sin asignar')}</p>
+  ${p.cancelado ? '<div class="card aviso"><b>Pedido cancelado</b></div>' : !p.pago ? `<div class="card aviso fila"><span><b>Pendiente de pago${p.plan ? ` · $${precio(p)} USD` : ''}</b><br><span class="meta">${yo.rol === 'cliente' ? 'Los videos se entregan cuando confirmemos tu pago.' + (p.link_pago ? '' : ' Escríbenos por el chat para enviarte las opciones.') : 'No se pueden entregar videos hasta confirmar el pago.'}</span></span><span class="sp"></span>${yo.rol === 'cliente' && p.link_pago ? `<a class="btn" href="${esc(p.link_pago)}" target="_blank" rel="noopener">Pagar</a>` : ''}</div>` : ''}
   <div class="fila" style="margin-bottom:14px"><a class="btn sec" href="#/brief/${p.id}">Brief en PDF</a><a class="btn sec" href="#/chat/${p.id}">Chat${sinLeer(p) > 0 ? ` (${sinLeer(p)})` : ''}</a>
     ${yo.rol !== 'cliente' && guionesTxt(p) ? `<button class="sec" data-act="copiar" data-txt="${esc(guionesTxt(p))}">Copiar todos los guiones</button>
-    <a class="btn sec" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(`Ayúdame a producir estos videos UGC con IA para ${p.producto} (formato ${p.formato}). Dame los prompts de imagen y video para cada escena.\n\nBRIEF:\n${p.brief}\n\n${guionesTxt(p)}`.slice(0, 6000))}">Enviar a Claude</a>` : ''}</div>
+    <a class="btn sec" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(`Ayúdame a producir estos videos UGC con IA para ${p.producto} (formatos: ${[...new Set(p.videos.map(v => formato(p, v)))].join(' y ')}). Dame los prompts de imagen y video para cada escena.\n\nBRIEF:\n${p.brief}\n\n${guionesTxt(p)}`.slice(0, 6000))}">Enviar a Claude</a>` : ''}</div>
   ${admin ? `<div class="card"><div class="cab">Gestión</div><div class="dos">
-    <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
-    <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}" required></div></div>
-    <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${precio(p)})</label></div>` : ''}
+    <div><label for="ed">Editor</label><select id="ed" data-campo="editor_id" data-id="${p.id}"><option value="">Sin asignar</option>${editores().filter(u => u.activo || u.id === p.editor_id).map(u => `<option value="${esc(u.id)}" ${u.id === p.editor_id ? 'selected' : ''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+    <div><label for="fe">Fecha de entrega</label><input id="fe" type="date" data-campo="entrega" data-id="${p.id}" value="${esc(p.entrega)}"></div></div>
+    <label><input type="checkbox" style="width:auto" data-campo="pago" data-id="${p.id}" ${p.pago ? 'checked' : ''}> Pagado ($${precio(p)})</label>
+    <details class="mas"><summary>Pago, edición y cancelación</summary><div class="dos">
+      <div><label for="pp">Precio (USD)</label><input id="pp" type="number" min="0" step="1" data-campo="precio" data-id="${p.id}" value="${precio(p)}"></div>
+      <div><label for="pf">Fecha del pago</label><input id="pf" type="date" data-campo="pago_fecha" data-id="${p.id}" value="${esc(p.pago_fecha)}"></div>
+      <div><label for="pm">Método de pago</label><input id="pm" maxlength="100" data-campo="pago_metodo" data-id="${p.id}" value="${esc(p.pago_metodo)}" placeholder="Payoneer, PayPal, transferencia…"></div>
+      <div><label for="pl">Link de pago para el cliente</label><input id="pl" maxlength="500" data-campo="link_pago" data-id="${p.id}" value="${esc(p.link_pago)}" placeholder="https://…"></div>
+      <div><label for="pr">Reembolsado (USD)</label><input id="pr" type="number" min="0" step="1" data-campo="reembolso" data-id="${p.id}" value="${p.reembolso || 0}"></div>
+      <div><label for="po">Producto o marca</label><input id="po" data-campo="producto" data-id="${p.id}" value="${esc(p.producto)}"></div></div>
+      <label for="pb">Brief</label><textarea id="pb" data-campo="brief" data-id="${p.id}">${esc(p.brief)}</textarea>
+      <p><button type="button" class="sec" data-act="cancelar" data-id="${p.id}">${p.cancelado ? 'Reactivar pedido' : 'Cancelar pedido'}</button></p></details>
+    <details class="mas"><summary>Historial de cambios</summary>${db.historial.filter(h => h.pedido_id === p.id).map(h => `<p class="meta" style="margin:6px 0">${new Date(h.creado).toLocaleString('es', {dateStyle: 'short', timeStyle: 'short'})} · ${esc(nombre(h.autor_id))}: ${esc(h.txt)}</p>`).join('') || '<p class="meta">Sin cambios.</p>'}</details></div>` : ''}
   ${admin && porEnviar(p).length ? `<div class="card aviso fila"><span>Tienes ${porEnviar(p).length} guion(es) listos para que el cliente los revise.</span><span class="sp"></span><button data-act="enviar-guiones" data-id="${p.id}">Enviar guiones al cliente</button></div>` : ''}
   <details class="card" open><summary><b>Instrucciones de producción (brief)</b></summary><p style="white-space:pre-wrap">${esc(p.brief)}</p>${p.mensajes.filter(m => /\.(pdf|docx)$/.test(m.adjunto || '')).map(m => `<p>${adjunto(m)} <span class="meta">${esc(m.txt)}</span></p>`).join('')}</details>
   ${fichaMarca(p)}
@@ -357,18 +404,19 @@ P.orden = id => {
 };
 
 const video = (p, v) => {
-  const key = `data-v="${v.id}"`, rol = yo.rol;
+  const key = `data-v="${v.id}"`, rol = yo.rol, cerrado = ['entregado', 'aprobado'].includes(v.estado);
+  const porCliente = html => rol === 'admin' ? `<details class="mas"><summary>Responder por el cliente</summary>${html}</details>` : html;
   const GE = {borrador: 'Guion en preparación', 'por revisar': 'Guion por aprobar', aprobado: 'Guion aprobado', cambios: 'Cambios en el guion'};
   const tieneGuion = !!(v.dialogo || v.visual), verGuion = rol !== 'cliente' || v.guion_estado !== 'borrador';
   const leer = (t, txt) => `<div><div class="fila"><span class="cab">${t}</span><span class="sp"></span>${rol === 'editor' ? `<button class="sec" data-act="copiar" data-txt="${esc(txt)}">Copiar</button>` : ''}</div><div class="guion">${esc(txt)}</div></div>`;
   const notasGuion = v.guion_notas?.length ? v.guion_notas.map((c, i) => `<div class="hist"><span class="meta">Cambio pedido en el guion ${i + 1}</span><div>${esc(c)}</div></div>`).join('') : '';
   const guion = !(tieneGuion || rol === 'admin') || !verGuion ? '' : `<div style="margin-top:12px"><div class="fila" style="margin-bottom:6px"><b>Guion</b>${tag(GE[v.guion_estado] || 'Guion en preparación')}</div>
     ${rol === 'admin'
-      ? `<div class="dos"><div><label>Diálogo (lo que se dice)</label><textarea data-campo="dialogo" ${key}>${esc(v.dialogo)}</textarea></div><div><label>Guion visual</label><textarea data-campo="visual" ${key}>${esc(v.visual)}</textarea></div></div>`
+      ? `<div class="dos"><div><label>Diálogo (lo que se dice)</label><textarea data-campo="dialogo" ${key} ${cerrado ? 'readonly' : ''}>${esc(v.dialogo)}</textarea></div><div><label>Guion visual</label><textarea data-campo="visual" ${key} ${cerrado ? 'readonly' : ''}>${esc(v.visual)}</textarea></div></div>${!cerrado && v.guion_estado === 'aprobado' ? '<p class="meta">Si cambias el texto, el cliente tendrá que aprobar el guion otra vez.</p>' : ''}`
       : `<div class="dos">${leer('Diálogo', v.dialogo)}${leer('Guion visual', v.visual)}</div>`}
     ${notasGuion}
-    ${rol === 'cliente' && v.guion_estado === 'por revisar' ? `<div class="fila" style="margin-top:10px"><button data-act="aprobar-guion" ${key}>Aprobar guion</button>
-      <input data-cguion ${key} placeholder="¿Qué cambiarías del guion?" aria-label="Cambio en el guion del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="cambio-guion" ${key}>Pedir cambio</button></div>` : ''}
+    ${rol !== 'editor' && !p.cancelado && v.guion_estado === 'por revisar' ? porCliente(`<div class="fila" style="margin-top:10px"><button data-act="aprobar-guion" ${key}>Aprobar guion</button>
+      <input data-cguion ${key} placeholder="¿Qué cambiarías del guion?" aria-label="Cambio en el guion del video ${v.n}" style="flex:1;min-width:220px"><button class="sec" data-act="cambio-guion" ${key}>Pedir cambio</button></div>`) : ''}
 </div>`;
   const prods = db.productos.filter(x => x.cliente_id === p.cliente_id), avs = db.avatares.filter(x => x.cliente_id === p.cliente_id);
   const opciones = (xs, sel) => `<option value="">—</option>${xs.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}`;
@@ -379,28 +427,31 @@ const video = (p, v) => {
       <div><label for="av${v.id}">Avatar</label><select id="av${v.id}" data-campo="avatar_id" ${key}>${opciones(avs, v.avatar_id)}</select></div></div>
       ${prods.length && avs.length ? '' : `<p class="meta">Para elegir producto y avatar, primero cárgalos en <a href="#/marca/${p.cliente_id}">la marca del cliente</a>.</p>`}`
     : `<p class="meta">${[v.tipo, elegido(prods, v.producto_id) && 'Producto: ' + elegido(prods, v.producto_id), elegido(avs, v.avatar_id) && 'Avatar: ' + elegido(avs, v.avatar_id)].filter(Boolean).map(esc).join(' · ')}</p>`;
+  const formatos = rol !== 'editor' && !p.cancelado && v.estado === 'pendiente' && v.guion_estado !== 'aprobado'
+    ? `<div style="margin-top:12px;max-width:260px"><label for="fo${v.id}">Formato</label><select id="fo${v.id}" data-formato ${key}>${['Vertical 9:16', 'Horizontal 16:9'].map(f => `<option ${f === formato(p, v) ? 'selected' : ''}>${f}</option>`).join('')}</select></div>` : `<p class="meta">Formato: ${esc(formato(p, v))}</p>`;
   const esperar = rol === 'editor' && v.estado === 'pendiente' && v.guion_estado !== 'aprobado'
     ? '<div class="card aviso" style="margin:12px 0 0">⏳ Esperando que el cliente apruebe el guion. Cuando lo apruebe pasa a producción y podrás entregarlo.</div>' : '';
-  const subir = rol === 'editor' && v.guion_estado === 'aprobado' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
+  const subir = rol !== 'cliente' && p.pago && !p.cancelado && v.guion_estado === 'aprobado' && ['pendiente', 'corrección'].includes(v.estado) ? `<div class="card" style="border-style:dashed;margin:12px 0 0">
       <div class="cab">${v.estado === 'corrección' ? 'Subir video corregido (reemplaza al anterior)' : 'Subir video'}</div>
       <p class="meta" style="margin:0">Sube las ${HOOKS} versiones del video, una por gancho (Drive con acceso "cualquiera con el enlace").</p>
       ${[1, 2, 3].map(g => `<label for="u${v.id}-${g}">Versión con el gancho ${g}</label><input id="u${v.id}-${g}" data-url="${g}" ${key} value="${esc(ganchos(v)[g - 1] || '')}" placeholder="https://drive.google.com/...">`).join('')}
       <label for="n${v.id}">Nota para el cliente (opcional)</label><input id="n${v.id}" data-nota ${key}>
-      <p><button class="vio" data-act="subir" ${key}>${v.estado === 'corrección' ? 'Corrección lista' : 'Entregar video'}</button></p></div>` : '';
+      ${previa[v.id] ? `<p><b>Reproduce las ${HOOKS} versiones.</b> <span class="meta">Si alguna no se ve, revisa que el link sea público.</span></p><div class="fila">${previa[v.id].map(u => preview(u, formato(p, v))).join('')}</div>` : ''}
+      <p><button class="vio" data-act="subir" ${key}>${previa[v.id] ? 'Se ven bien, entregar' : 'Revisar antes de entregar'}</button></p></div>` : '';
   const gs = ganchos(v), g = Math.min(verGancho[v.id] || 0, Math.max(0, gs.length - 1)), url = gs[g] || '';
-  const puedeMarcar = !!preview(url, p.formato);
-  const revisar = rol === 'cliente' && v.estado === 'entregado' ? `<div class="fila" style="margin-top:12px"><label for="es${v.id}" style="margin:0">¿Qué tal quedó?</label><select id="es${v.id}" data-estrellas ${key} style="width:auto">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${estrellas(n)}</option>`).join('')}</select><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (v.correcciones.length < RONDAS ? `
-    <div class="card" style="margin:12px 0 0;border-style:dashed"><div class="cab">Pedir corrección (${RONDAS - v.correcciones.length} ronda(s) restante(s))</div>
+  const puedeMarcar = !!preview(url, formato(p, v)), quedan = rondas(p) - v.correcciones.length;
+  const revisar = rol !== 'editor' && !p.cancelado && v.estado === 'entregado' ? porCliente(`<div class="fila" style="margin-top:12px"><label for="es${v.id}" style="margin:0">¿Qué tal quedó?</label><select id="es${v.id}" data-estrellas ${key} style="width:auto"><option value="">Elige las estrellas</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${estrellas(n)}</option>`).join('')}</select><button data-act="aprobar" ${key}>Aprobar video</button></div>` + (rol === 'admin' || quedan > 0 ? `
+    <div class="card" style="margin:12px 0 0;border-style:dashed"><div class="cab">Pedir corrección (${Math.max(0, quedan)} ronda(s) restante(s))</div>
     ${puedeMarcar ? `<div class="fila"><button class="sec" data-act="marcar" ${key}>${dibujando === v.id ? 'Listo, terminar marca' : '✏ Marcar en el video'}</button>${borrador[v.id]?.length ? `<button class="sec" data-act="borrar" ${key}>Borrar marca</button>` : ''}<input data-seg ${key} placeholder="Segundo (ej. 0:12)" aria-label="Segundo del video" style="width:170px"></div>
     <p class="meta">Pausa el video donde está el detalle, pulsa "Marcar" y encierra con el mouse o el dedo lo que hay que cambiar.</p>` : ''}
     <input data-corr ${key} placeholder="¿Qué hay que corregir?" aria-label="Corrección del video ${v.n}">
-    <p><button data-act="corregir" ${key}>Enviar corrección</button></p></div>` : '<p class="meta">Ya usaste las 3 rondas de este video.</p>') : '';
-  return `<div class="card">
+    <p><button data-act="corregir" ${key}>Enviar corrección</button></p></div>` : `<p class="meta">Ya usaste las ${rondas(p)} rondas de este video.</p>`)) : '';
+  return `<div class="card" data-k="v${v.id}">
     <div class="fila"><b>Video ${v.n}</b>${tag(v.estado === 'pendiente' && v.guion_estado !== 'aprobado' ? 'Esperando guion' : {pendiente: 'En producción', entregado: 'Entregado', 'corrección': 'Corrección', aprobado: 'Aprobado'}[v.estado])}${v.estrellas ? `<span class="ok" title="${v.estrellas} de 5">${estrellas(v.estrellas)}</span>` : ''}<span class="sp"></span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}</div>
     ${gs.length > 1 ? `<div class="pills ganchos" role="tablist" aria-label="Versiones del video ${v.n}">${gs.map((_, i) => `<button type="button" role="tab" aria-selected="${i === g}" class="${i === g ? 'on' : ''}" data-gancho="${i}" ${key}>Gancho ${i + 1}</button>`).join('')}</div>` : ''}
-    ${url ? preview(url, p.formato, v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
+    ${url ? preview(url, formato(p, v), v.id) : ''}${v.nota ? `<p class="meta">Nota del editor: ${esc(v.nota)}</p>` : ''}
     ${v.correcciones.length ? `<div class="cab" style="margin-top:12px">Historial de feedback</div>${v.correcciones.map((c, i) => { const m = (v.marcas || [])[i]; return `<div class="hist"><div class="fila"><span class="meta">Corrección ${i + 1}${m?.t ? ` · en ${esc(m.t)}` : ''}</span><span class="sp"></span>${m?.trazos?.length && v.url ? `<button class="sec" data-act="ver" data-i="${i}" ${key}>${marcaVisible(v) === i ? 'Ocultar marca' : 'Ver marca en el video'}</button>` : ''}</div><div>${esc(c)}</div></div>`; }).join('')}` : ''}
-    ${asignar}${guion}${esperar}${subir}${revisar}</div>`;
+    ${asignar}${formatos}${guion}${esperar}${subir}${revisar}</div>`;
 };
 
 const TIPOS = ['UGC Tradicional', 'Propiedades 360°', 'Testimonio', 'Unboxing', 'Demostración de producto'];
@@ -444,24 +495,24 @@ const SUBS = [['Palabra resaltada', 'resaltado'], ['Clásico con borde', 'clasic
 const muestra = (c, emo = '😍') => ({resaltado: 1, caja: 1, pop: 1, rebote: 1}[c] ? ['ESTO', 'ME', 'CAMBIÓ'].map((w, i) => `<i style="--d:${i * .6}s">${w}</i>`).join(' ')
   : {karaoke: '<i>Esto me cambió la piel</i>', clasico: 'Esto me cambió<br>la piel', minimal: 'esto me cambió la piel', sin: 'Sin texto', neon: 'ESTO ME<br>CAMBIÓ',
     maquina: '<i>Esto me cambió</i>', degradado: 'ESTO ME<br>CAMBIÓ', subrayado: 'Esto me <i>cambió</i>', sombra: 'ESTO ME<br>CAMBIÓ', emoji: `ME ENCANTA <i>${emo}</i>`, titular: 'esto me cambió la piel'}[c]);
-const subtitulos = (t, v) => `<div class="ancho"><label>${esc(t)} <span class="meta">(toca uno · ${SUBS.length} estilos, desliza para ver más)</span></label><input type="hidden" name="subtitulos" value="${esc(v)}">
+const subtitulos = (t, v) => `<div class="ancho" data-fijo data-k="subs${esc(v)}"><label>${esc(t)} <span class="meta">(toca uno · ${SUBS.length} estilos, desliza para ver más)</span></label><input type="hidden" name="subtitulos" value="${esc(v)}">
   <div class="subs">${SUBS.map(([n, c, css = '', emo]) => `<button type="button" class="sub ${v === n ? 'on' : ''}" data-sub="${n}" aria-pressed="${v === n}"><span class="mini s-${c}" style="${css}">${c === 'titular' ? '<span class="top">3 TIPS PARA TU PIEL</span>' : ''}<span class="lin">${muestra(c, emo)}</span></span><small>${n}</small></button>`).join('')}</div></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (!b) return;
   b.form.subtitulos.value = b.dataset.sub; b.parentElement.querySelectorAll('.sub').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
 const campo = (fila, [k, t, largo, ej], req) => k === 'subtitulos' ? subtitulos(t, fila[k] ?? '') : `<div><label>${esc(t)}${req ? ' *' : ''}${largo
     ? `<textarea name="${k}" maxlength="4000" placeholder="${esc(ej)}" rows="2" ${req ? 'required' : ''}>${esc(fila[k] ?? '')}</textarea>`
     : `<input name="${k}" value="${esc(fila[k] ?? '')}" placeholder="${esc(ej)}" maxlength="${k === 'nombre' ? 200 : 500}" ${req ? 'required' : ''}>`}</label></div>`;
-const formulario = (tabla, cid, fila = {}) => `<form data-form="${tabla}" data-id="${fila.id ?? ''}" data-cliente="${esc(cid)}">
+const formulario = (tabla, cid, fila = {}) => `<form data-form="${tabla}" data-k="${tabla}${fila.id ?? ''}" data-id="${fila.id ?? ''}" data-cliente="${esc(cid)}">
   <div class="dos">${CAMPOS[tabla].filter(c => !c[4]).map(c => campo(fila, c, c[0] === 'nombre' || yo.rol === 'cliente' && OBLIGATORIOS[tabla].includes(c[0]))).join('')}</div>
   <details class="mas"><summary>Más detalles (opcional)</summary><div class="dos">${CAMPOS[tabla].filter(c => c[4]).map(c => campo(fila, c)).join('')}</div></details>
   <p class="fila"><button>Guardar</button>${fila.id ? `<button type="button" class="sec" data-act="eliminar" data-tabla="${tabla}" data-id="${fila.id}">Eliminar</button>` : ''}</p></form>`;
 P.marca = id => {
   const cid = yo.rol === 'cliente' ? yo.id : id;
-  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.inicio();
+  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.noexiste();
   const de = t => db[t].filter(x => x.cliente_id === cid);
   const m = db.marcas[cid], cli = yo.rol === 'cliente';
-  const guardados = t => de(t).map(x => `<details class="card"><summary class="fila">${t === 'avatares' ? foto(x) : ''}<b>${esc(x.nombre)}</b><span class="sp"></span><span class="meta">Editar</span></summary>${formulario(t, cid, x)}</details>`).join('');
-  const nuevo = (t, txt) => `<details class="card" ${de(t).length ? '' : 'open'}><summary><b>+ ${txt}</b></summary>${formulario(t, cid)}</details>`;
+  const guardados = t => de(t).map(x => `<details class="card" data-k="${t}${x.id}"><summary class="fila">${t === 'avatares' ? foto(x) : ''}<b>${esc(x.nombre)}</b><span class="sp"></span><span class="meta">Editar</span></summary>${formulario(t, cid, x)}</details>`).join('');
+  const nuevo = (t, txt) => `<details class="card" data-k="nuevo-${t}" ${de(t).length ? '' : 'open'}><summary><b>+ ${txt}</b></summary>${formulario(t, cid)}</details>`;
   const pasos = [['Tu marca', !!m], ['Tu producto', de('productos').length > 0], ['Tu avatar', de('avatares').length > 0]];
   const paso = (n, t) => `<div class="fila paso"><span class="num ${pasos[n - 1][1] ? 'hecho' : ''}">${pasos[n - 1][1] ? '✓' : n}</span><h3>${t}</h3></div>`;
   return `<h1>${cli ? 'Tu marca' : 'Marca de ' + esc(nombre(cid))}</h1>
@@ -483,7 +534,7 @@ const FOTOS = 'https://hookia.co/app/avatares/'; // link fijo: el brief y el edi
 let filtro = {g: '', e: ''};
 P.catalogo = id => {
   const cid = yo.rol === 'cliente' ? yo.id : id;
-  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.inicio();
+  if (yo.rol === 'editor' || !db.perfiles[cid]) return P.noexiste();
   const elegidos = new Set(db.avatares.filter(a => a.cliente_id === cid).map(a => a.foto));
   const sel = (k, t, ops) => `<div><label for="f${k}">${t}</label><select id="f${k}" data-filtro="${k}"><option value="">Todos</option>${ops.map(o => `<option ${filtro[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
   const xs = CATALOGO.filter(a => (!filtro.g || a.g === filtro.g) && (!filtro.e || a.e === filtro.e));
@@ -508,12 +559,12 @@ P.brief = id => {
   <article class="hoja">
     <h1>HOOK.IA</h1><div class="meta">Brief de producción</div>
     <h3 style="margin:18px 0 0">${esc(nombre(p.cliente_id))}</h3>
-    <div class="meta">Orden #${p.id} · ${p.videos.length} video(s) × ${HOOKS} hooks · ${esc(p.formato)} · Entrega ${esc(p.entrega)}</div>
+    <div class="meta">Orden #${p.id} · ${p.videos.length} video(s) × ${HOOKS} hooks · Entrega ${esc(p.entrega || 'al aprobar los guiones')}</div>
     <h2>Instrucciones del pedido</h2><div style="white-space:pre-wrap">${esc(p.brief)}</div>
     ${m ? `<h2>Marca</h2>${campos('marcas', {...m, subtitulos: '', broll: ''})}<h2>Directivas de producción</h2>${campos('marcas', {subtitulos: m.subtitulos, broll: m.broll})}` : ''}
     ${avs.length ? `<h2>Avatares</h2>${avs.map(a => `<div class="fila" style="margin-top:12px">${foto(a)}<div><b>${esc(a.nombre)}</b><div class="meta">${CAMPOS.avatares.filter(([k]) => a[k] && !['nombre', 'foto'].includes(k)).map(([k, t]) => `${esc(t)}: ${esc(a[k])}`).join(' · ')}</div></div></div>`).join('')}` : ''}
     ${prods.length ? `<h2>Productos</h2>${prods.map(x => `<h3 style="margin:16px 0 0">${esc(x.nombre)}</h3>${campos('productos', x)}`).join('')}` : ''}
-    ${videos.length ? `<h2>Guiones</h2>${videos.map(v => `<div class="video" style="margin-top:18px"><b>Video #${v.n}${v.tipo ? ' - ' + esc(v.tipo) : ''}</b>
+    ${videos.length ? `<h2>Guiones</h2>${videos.map(v => `<div class="video" style="margin-top:18px"><b>Video #${v.n}${v.tipo ? ' - ' + esc(v.tipo) : ''} · ${esc(formato(p, v))}</b>
       <div class="meta">${[nom(prods, v.producto_id) && 'Producto: ' + nom(prods, v.producto_id), nom(avs, v.avatar_id) && 'Avatar: ' + nom(avs, v.avatar_id), v.guion_estado !== 'aprobado' && 'GUION SIN APROBAR'].filter(Boolean).map(esc).join(' · ')}</div>
       ${v.dialogo ? `<div class="guion" style="margin-top:8px">${esc(v.dialogo)}</div>` : ''}
       ${v.visual ? `<div class="meta" style="margin-top:10px;font-size:11px">VISUALES / B-ROLL</div><div class="guion">${esc(v.visual)}</div>` : ''}</div>`).join('')}` : ''}
@@ -544,22 +595,22 @@ P.correcciones = () => {
 };
 
 P.revisar = () => {
-  const xs = db.pedidos.flatMap(p => p.videos.filter(v => ['entregado', 'corrección'].includes(v.estado)).map(v => ({p, v})));
+  const xs = vivos().flatMap(p => p.videos.filter(v => ['entregado', 'corrección'].includes(v.estado)).map(v => ({p, v})));
   return `<div class="card aviso"><h2 style="margin:0">Revisar videos</h2><span class="meta">Aprueba cada video o márcale lo que hay que cambiar</span></div>` + (xs.length
     ? `<div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}"><div class="fila"><b>${esc(p.producto)}</b><span class="sp"></span>${tag(v.estado === 'entregado' ? 'Por revisar' : 'Corrección')}</div>
       <p class="meta" style="margin:6px 0 0">Video ${v.n} · ${v.estado === 'entregado' ? 'Listo para que lo revises' : 'El editor está haciendo tu corrección'}</p></a>`).join('')}</div>`
     : '<div class="vacio">No tienes videos por revisar.</div>');
 };
 const porEnviar = p => p.videos.filter(v => (v.dialogo || v.visual) && ['borrador', 'cambios'].includes(v.guion_estado));
-const guionesPorRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.guion_estado === 'por revisar').length;
+const guionesPorRevisar = () => vivos().flatMap(p => p.videos).filter(v => v.guion_estado === 'por revisar').length;
 P.guiones = () => {
-  const xs = db.pedidos.flatMap(p => p.videos.filter(v => ['por revisar', 'cambios'].includes(v.guion_estado)).map(v => ({p, v})));
+  const xs = vivos().flatMap(p => p.videos.filter(v => ['por revisar', 'cambios'].includes(v.guion_estado)).map(v => ({p, v})));
   return `<div class="card aviso"><h2 style="margin:0">Revisar guiones</h2><span class="meta">Aprueba cada guion antes de que el editor produzca el video</span></div>` + (xs.length
     ? `<div class="grid">${xs.map(({p, v}) => `<a class="card orden" href="#/orden/${p.id}"><div class="fila"><b>${esc(p.producto)}</b><span class="sp"></span>${tag(v.guion_estado === 'por revisar' ? 'Guion por aprobar' : 'Cambios en el guion')}</div>
       <p class="meta" style="margin:6px 0 0">Video ${v.n} · ${v.guion_estado === 'por revisar' ? 'Listo para que lo revises' : 'Hook.ia está ajustando tu guion'}</p></a>`).join('')}</div>`
     : '<div class="vacio">No tienes guiones por revisar.</div>');
 };
-const porRevisar = () => db.pedidos.flatMap(p => p.videos).filter(v => v.estado === 'entregado').length;
+const porRevisar = () => vivos().flatMap(p => p.videos).filter(v => v.estado === 'entregado').length;
 
 P.chats = id => {
   const p = id && pedido(id);
@@ -568,7 +619,7 @@ P.chats = id => {
     .sort((a, b) => new Date(b.mensajes.at(-1)?.creado || b.creado) - new Date(a.mensajes.at(-1)?.creado || a.creado));
   const ini = x => esc(titulo(x).charAt(0).toUpperCase());
   const item = x => { const m = x.mensajes.at(-1), n = sinLeer(x);
-    return `<a class="item ${x === p ? 'on' : ''} ${n ? 'nuevo' : ''}" href="#/chat/${x.id}" data-q="${esc((titulo(x) + ' ' + x.producto + ' ' + x.mensajes.map(m => m.txt).join(' ')).toLowerCase())}">
+    return `<a data-k="c${x.id}" class="item ${x === p ? 'on' : ''} ${n ? 'nuevo' : ''}" href="#/chat/${x.id}" data-q="${esc((titulo(x) + ' ' + x.producto + ' ' + x.mensajes.map(m => m.txt).join(' ')).toLowerCase())}">
       <span class="av">${ini(x)}</span><div class="txt"><div class="l1"><b>${esc(titulo(x))}</b><span class="meta">#${x.id}${yo.rol === 'admin' ? ' · ' + esc(x.editor_id ? nombre(x.editor_id) : 'sin editor') : ''}</span><span class="hora">${cuando(m?.creado || x.creado)}</span></div>
       <div class="l2">${m?.autor_id === yo.id ? check(x, m) : ''}<span class="prev">${esc(m ? m.txt.slice(0, 80) : `${estado(x)} · ${x.videos.length} videos`)}</span>${n ? `<span class="nleer">${n}</span>` : ''}</div></div></a>`; };
   let ultDia = '';
@@ -599,7 +650,7 @@ async function enviarAdjunto(pid, blob, ext, txt) {
   const tipo = blob.type.split(';')[0] || {pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext];
   // se re-envuelve: si el archivo viene sin tipo (pasa con .docx en Windows), Supabase lo rechaza como octet-stream
   if (!ok(await sb.storage.from('chat').upload(ruta, new Blob([blob], {type: tipo}), {contentType: tipo}))) return;
-  if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) { sb.functions.invoke('avisar-mensaje', {body: {pedido: +pid}}); await cargarTodo(); }
+  if (ok(await sb.from('mensajes').insert({pedido_id: +pid, txt, adjunto: ruta}))) { avisarChat(pid); await cargarTodo(); }
 }
 let grab = null; // grabación de audio en curso
 async function grabar(pid) {
@@ -624,56 +675,62 @@ const check = (p, m) => { const vistos = db.leido?.[p.id] || {}, leyo = id => vi
   const otros = [p.cliente_id, p.editor_id].filter(id => id && id !== yo.id);
   const ok = otros.length ? otros.every(leyo) : Object.keys(vistos).some(leyo);
   return `<span class="chk ${ok ? 'leido' : ''}" title="${ok ? 'Visto' : 'Enviado'}">${ok ? '✓✓' : '✓'}</span>`; };
-document.addEventListener('input', e => { if (e.target.id !== 'buscar-chat') return; const q = e.target.value.toLowerCase().trim();
-  document.querySelectorAll('.items .item').forEach(a => { a.hidden = q && !a.dataset.q.includes(q); }); });
+const buscarChats = () => { const q = $('#buscar-chat')?.value.toLowerCase().trim();
+  document.querySelectorAll('.items .item').forEach(a => { a.hidden = !!q && !a.dataset.q.includes(q); }); };
+document.addEventListener('input', e => { if (e.target.id === 'buscar-chat') buscarChats(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-chatf]'); if (b) { chatFiltro = b.dataset.chatf; pintar(); } });
 P.chat = P.chats;
 
-P.nueva = () => yo.rol === 'editor' ? P.inicio()
+P.nueva = () => yo.rol === 'editor' ? P.noexiste()
+  : yo.rol === 'cliente' && vivos().some(p => !p.pago) ? `<h2>Nuevo pedido</h2><div class="card aviso"><b>Tienes un pedido pendiente de pago</b><p class="meta">Cuando lo confirmemos podrás crear otro.</p><a class="btn" href="#/orden/${vivos().find(p => !p.pago).id}">Ver el pedido</a></div>`
   : yo.rol === 'cliente' && !db.productos.some(x => x.cliente_id === yo.id) ? `<h2>Nuevo pedido</h2><div class="card aviso"><b>Primero agrega tu producto</b><p class="meta">Necesitamos saber qué vendes para escribir tus guiones. Te toma 2 minutos.</p><a class="btn" href="#/marca">Agregar producto</a></div>`
   : `<h2>Nuevo pedido</h2><form class="card" data-form="nueva">
-  ${yo.rol === 'admin' ? `<label for="cli">Cliente</label><select id="cli" required><option value="">Elige el cliente…</option>${Object.values(db.perfiles).filter(u => u.rol === 'cliente').sort((a, b) => a.nombre.localeCompare(b.nombre)).map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}${u.plan ? ' · Plan ' + esc(u.plan) : ''}</option>`).join('')}</select>` : ''}
+  ${yo.rol === 'admin' ? `<label for="cli">Cliente</label><select id="cli" required><option value="">Elige el cliente…</option>${Object.values(db.perfiles).filter(u => u.rol === 'cliente' && u.activo).sort((a, b) => a.nombre.localeCompare(b.nombre)).map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}${u.plan ? ' · Plan ' + esc(u.plan) : ''}</option>`).join('')}</select>` : ''}
   <label for="plan">Plan</label><select id="plan" ${yo.plan ? 'disabled' : ''}>${Object.entries(PLANES).map(([k, v]) => `<option value="${k}" ${k === yo.plan ? 'selected' : ''}>${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}${yo.rol === 'admin' ? '<option value="Personalizado">Personalizado · tú eliges videos, precio y fecha</option>' : ''}</select>
   ${yo.rol === 'admin' ? `<div class="dos" id="custom" hidden><div><label for="cv">Cantidad de videos</label><input id="cv" type="number" min="1" max="100" value="3"></div>
     <div><label for="cp">Precio total (USD)</label><input id="cp" type="number" min="0" step="1" placeholder="250"></div>
-    <div><label for="cf">Fecha de entrega</label><input id="cf" type="date" value="${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}"></div></div>` : ''}
+    <div><label for="cf">Fecha de entrega</label><input id="cf" type="date" value="${new Date(Date.now() + 5 * 864e5).toLocaleDateString('sv')}"></div></div>` : ''}
   ${yo.plan ? '<p class="meta">Este es el plan que contrataste. Para cambiarlo, escríbenos por el chat.</p>' : ''}
   <label for="producto">Producto o marca</label><input id="producto" required>
-  <label for="formato">Formato</label><select id="formato"><option>Vertical 9:16</option><option>Horizontal 16:9</option></select>
+  <label for="formato">Formato (después puedes cambiarlo en cada video)</label><select id="formato"><option>Vertical 9:16</option><option>Horizontal 16:9</option></select>
   ${yo.rol === 'cliente' ? '<label class="casilla"><input type="checkbox" id="relleno"> Que el equipo de Hook.ia rellene el brief por mí</label>' : ''}
   <label for="brief">Brief: a quién le vendes, qué problema resuelve, links del producto y referencias</label><textarea id="brief" required placeholder="Escríbelo aquí o sube tu documento abajo"></textarea>
   <label for="briefdoc">¿Ya tienes el brief en un documento? Súbelo (PDF o Word .docx, máx. 10 MB)</label><input type="file" id="briefdoc" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
   <p><button>Enviar pedido</button></p></form>`;
 
+let enlaceNuevo = ''; // si el correo de bienvenida falla, el admin pasa el enlace a mano
 P.usuarios = () => {
-  if (yo.rol !== 'admin') return P.inicio();
+  if (yo.rol !== 'admin') return P.noexiste();
   const suma = f => db.pedidos.filter(f).reduce((s, p) => s + precio(p), 0);
+  const reembolsos = db.pedidos.reduce((s, p) => s + (p.reembolso || 0), 0), pagados = db.pedidos.filter(p => p.pago).sort((a, b) => (b.pago_fecha || '').localeCompare(a.pago_fecha || ''));
   const users = Object.values(db.perfiles).sort((a, b) => a.rol.localeCompare(b.rol) || a.nombre.localeCompare(b.nombre));
   return `<h2>Usuarios y pagos</h2>
-  <div class="kpis"><div class="card"><span class="cab">Cobrado</span><b class="ok">$${suma(p => p.pago)}</b></div><div class="card"><span class="cab">Por cobrar</span><b class="hoy">$${suma(p => !p.pago)}</b></div><div class="card"><span class="cab">Usuarios</span><b>${users.length}</b></div></div>
+  <div class="kpis"><div class="card"><span class="cab">Cobrado</span><b class="ok">$${suma(p => p.pago) - reembolsos}</b>${reembolsos ? `<span class="meta">Menos $${reembolsos} reembolsados</span>` : ''}</div><div class="card"><span class="cab">Por cobrar</span><b class="hoy">$${suma(p => !p.pago && !p.cancelado)}</b></div><div class="card"><span class="cab">Usuarios</span><b>${users.length}</b></div></div>
   <form class="card" data-form="usuario"><div class="cab">Crear usuario</div>
     <div class="dos"><div><label for="un">Nombre o marca</label><input id="un" required></div><div><label for="ue">Correo</label><input id="ue" type="email" required autocomplete="off"></div>
-    <div><label for="up">Contraseña inicial (8+ caracteres; pásasela a la persona)</label><input id="up" required minlength="8" autocomplete="new-password"></div>
     <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
+    <p class="meta">Le llega un correo con un enlace para crear su contraseña.</p>
     <p><button>Crear usuario</button></p></form>
-  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Plan contratado</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th></tr>${users.map(u => {
-    const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id);
-    return `<tr><td>${esc(u.nombre)}${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td>${esc(u.email)}</td><td>${tag(ROL[u.rol])}</td><td>${u.rol === 'cliente' ? `<select data-plan-de="${esc(u.id)}" aria-label="Plan de ${esc(u.nombre)}" style="padding:6px 10px"><option value="">Sin plan</option>${Object.keys(PLANES).map(k => `<option ${k === u.plan ? 'selected' : ''}>${k}</option>`).join('')}</select>` : '—'}</td><td>${suyos.filter(p => estado(p) !== 'Aprobado').length}</td><td>${u.rol === 'editor' ? suyos.flatMap(p => p.videos).filter(v => v.estado !== 'pendiente').length : '—'}</td><td>${u.rol === 'editor' ? promedio(suyos.flatMap(p => p.videos)) : '—'}</td></tr>`;
-  }).join('')}</table></div>`;
+  ${enlaceNuevo ? `<div class="card aviso"><b>No se pudo enviar el correo</b><p class="meta">Pásale este enlace a la persona; sirve una vez y vence pronto.</p><button class="sec" data-act="copiar" data-txt="${esc(enlaceNuevo)}">Copiar enlace</button></div>` : ''}
+  <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Plan contratado</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th><th>Acceso</th></tr>${users.map(u => {
+    const suyos = db.pedidos.filter(p => u.id === p.cliente_id || u.id === p.editor_id), hechos = db.ganancias.filter(v => v.editor_id === u.id), ancho = 'style="padding:6px 10px;min-width:150px"';
+    return `<tr data-k="u${esc(u.id)}"><td><input data-nombre-de="${esc(u.id)}" value="${esc(u.nombre)}" aria-label="Nombre de ${esc(u.nombre)}" ${ancho}>${u.rol === 'cliente' ? ` · <a href="#/marca/${esc(u.id)}">Marca</a>` : ''}</td><td><input type="email" data-correo-de="${esc(u.id)}" value="${esc(u.email)}" aria-label="Correo de ${esc(u.nombre)}" ${ancho}></td><td>${tag(ROL[u.rol])}</td><td>${u.rol === 'cliente' ? `<select data-plan-de="${esc(u.id)}" aria-label="Plan de ${esc(u.nombre)}" style="padding:6px 10px;min-width:120px"><option value="">Sin plan</option>${Object.keys(PLANES).map(k => `<option ${k === u.plan ? 'selected' : ''}>${k}</option>`).join('')}</select>` : '—'}</td><td>${suyos.filter(activa).length}</td><td>${u.rol === 'editor' ? hechos.length : '—'}</td><td>${u.rol === 'editor' ? promedio(hechos) : '—'}</td><td>${u.id === yo.id ? 'Tú' : `<button class="sec" data-act="activo" data-id="${esc(u.id)}">${u.activo ? 'Desactivar' : 'Activar'}</button>`}</td></tr>`;
+  }).join('')}</table></div>
+  <div class="card" style="overflow-x:auto"><div class="cab">Pagos recibidos</div><table><tr><th>Fecha</th><th>Cliente</th><th>Pedido</th><th>Método</th><th>Monto</th><th>Reembolso</th></tr>${pagados.map(p => `<tr><td>${esc(p.pago_fecha || 'sin fecha')}</td><td>${esc(nombre(p.cliente_id))}</td><td><a href="#/orden/${p.id}">#${p.id} ${esc(p.producto)}</a></td><td>${esc(p.pago_metodo || '—')}</td><td class="ok">$${precio(p)}</td><td>${p.reembolso ? '$' + p.reembolso : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="vacio">Aún no hay pagos.</td></tr>'}</table></div>`;
 };
 
 // Liquidación: cada video aprobado suma TARIFA_EDITOR al mes en que se aprobó.
 const mes = d => new Date(d).toLocaleDateString('es', {month: 'long', year: 'numeric'}).replace(/^./, c => c.toUpperCase());
-const videosDe = eid => db.pedidos.filter(p => p.editor_id === eid).flatMap(p => p.videos.map(v => ({...v, cliente: nombre(p.cliente_id)})));
+const videosDe = eid => db.ganancias.filter(v => v.editor_id === eid); // cada video recuerda quién lo entregó, aunque cambie el editor del pedido
 P.ganancias = () => {
-  if (yo.rol === 'cliente') return P.inicio();
+  if (yo.rol === 'cliente') return P.noexiste();
   if (yo.rol === 'admin') {
     const este = mes(new Date());
     return `<h2>Ganancias de editores</h2><p class="meta">$${TARIFA_EDITOR} USD por video aprobado por el cliente.</p>
-    <div class="card" style="overflow-x:auto"><table><tr><th>Editor</th><th>Aprobados este mes</th><th>A pagar este mes</th><th>Total aprobados</th><th>Estrellas</th></tr>${editores().map(u => {
-      const vs = videosDe(u.id), ap = vs.filter(v => v.estado === 'aprobado'), mesAp = ap.filter(v => v.aprobado && mes(v.aprobado) === este);
-      return `<tr><td>${esc(u.nombre)}</td><td>${mesAp.length}</td><td class="ok">$${mesAp.length * TARIFA_EDITOR}</td><td>${ap.length}</td><td>${promedio(vs)}</td></tr>`;
-    }).join('') || '<tr><td colspan="5" class="vacio">Aún no hay editores.</td></tr>'}</table></div>`;
+    <div class="card" style="overflow-x:auto"><table><tr><th>Editor</th><th>Aprobados este mes</th><th>Por pagar</th><th>Ya pagado</th><th>Estrellas</th><th></th></tr>${editores().map(u => {
+      const vs = videosDe(u.id), ap = vs.filter(v => v.estado === 'aprobado'), mesAp = ap.filter(v => v.aprobado && mes(v.aprobado) === este), debe = ap.filter(v => !v.pagado_editor);
+      return `<tr><td>${esc(u.nombre)}</td><td>${mesAp.length}</td><td class="${debe.length ? 'hoy' : 'ok'}">$${debe.length * TARIFA_EDITOR}</td><td>$${(ap.length - debe.length) * TARIFA_EDITOR}</td><td>${promedio(vs)}</td><td>${debe.length ? `<button class="sec" data-act="pagar-editor" data-id="${esc(u.id)}">Ya le pagué $${debe.length * TARIFA_EDITOR}</button>` : ''}</td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="vacio">Aún no hay editores.</td></tr>'}</table></div>`;
   }
   const vs = videosDe(yo.id), ap = vs.filter(v => v.estado === 'aprobado'), este = mes(new Date());
   const meses = Object.entries(ap.reduce((a, v) => ((a[v.aprobado ? mes(v.aprobado) : 'Antes de las estrellas'] ??= []).push(v), a), {}));
@@ -681,27 +738,62 @@ P.ganancias = () => {
   return `<h2>Ganancias</h2><p class="meta">${ap.length} videos aprobados · $${TARIFA_EDITOR} por video</p>
   <div class="kpis">
     <div class="card"><span class="cab">Este mes</span><b class="ok">$${(meses.find(([m]) => m === este)?.[1].length || 0) * TARIFA_EDITOR}</b></div>
-    <div class="card"><span class="cab">Total acumulado</span><b>$${ap.length * TARIFA_EDITOR}</b></div>
+    <div class="card"><span class="cab">Total acumulado</span><b>$${ap.length * TARIFA_EDITOR}</b><span class="meta">Por recibir: $${ap.filter(v => !v.pagado_editor).length * TARIFA_EDITOR}</span></div>
     <div class="card"><span class="cab">Por aprobar</span><b class="hoy">$${enCamino * TARIFA_EDITOR}</b><span class="meta">${enCamino} video(s) entregados</span></div>
     <div class="card"><span class="cab">Estrellas de clientes</span><b>${promedio(vs)}</b></div></div>
   ${meses.map(([m, xs]) => `<details class="card" ${m === este ? 'open' : ''}><summary class="fila"><b>${esc(m)}</b><span class="sp"></span><b class="ok">$${xs.length * TARIFA_EDITOR}</b></summary>
-    <table><tr><th>Cliente</th><th>Video</th><th>Estrellas</th><th>Aprobado</th></tr>${xs.map(v => `<tr><td>${esc(v.cliente)}</td><td>#${v.n}</td><td class="ok">${estrellas(v.estrellas)}</td><td>${v.aprobado ? new Date(v.aprobado).toLocaleDateString('es') : '—'}</td></tr>`).join('')}</table></details>`).join('') || '<div class="vacio">Cuando el cliente apruebe tus videos, aquí verás lo que ganas.</div>'}`;
+    <table><tr><th>Cliente</th><th>Video</th><th>Estrellas</th><th>Aprobado</th><th>Pagado</th></tr>${xs.map(v => `<tr><td>${esc(v.cliente)}</td><td>#${v.n}</td><td class="ok">${estrellas(v.estrellas)}</td><td>${v.aprobado ? new Date(v.aprobado).toLocaleDateString('es') : '—'}</td><td>${esc(v.pagado_editor || '—')}</td></tr>`).join('')}</table></details>`).join('') || '<div class="vacio">Cuando el cliente apruebe tus videos, aquí verás lo que ganas.</div>'}`;
 };
 
 // Casilla que muestra u oculta los campos de contraseña indicados (ids separados por espacio).
 const verClave = ids => `<label class="fila" style="margin-top:8px;cursor:pointer"><input type="checkbox" data-ver="${ids}" style="width:auto"> Mostrar contraseña</label>`;
-P.clave = () => `<h2>Cambiar contraseña</h2><form class="card" data-form="clave" style="max-width:420px">
+let recuperando = false; // entró con el enlace del correo: no se le pide la contraseña actual
+P.clave = () => `<h2>${recuperando ? 'Crea tu contraseña' : 'Cambiar contraseña'}</h2><form class="card" data-form="clave" style="max-width:420px">
+  ${recuperando ? '' : '<label for="c0">Contraseña actual</label><input id="c0" type="password" required autocomplete="current-password">'}
   <label for="c1">Nueva contraseña (8 caracteres o más)</label><input id="c1" type="password" minlength="8" required autocomplete="new-password">
-  <label for="c2">Repítela</label><input id="c2" type="password" minlength="8" required autocomplete="new-password">${verClave('c1 c2')}
+  <label for="c2">Repítela</label><input id="c2" type="password" minlength="8" required autocomplete="new-password">${verClave(recuperando ? 'c1 c2' : 'c0 c1 c2')}
   <p><button>Guardar</button></p></form>`;
 
 // ---------- pintar ----------
+// En la misma página solo se cambia lo que cambió: los videos siguen donde iban y no se pierde lo que se está escribiendo.
+let vista = null;
+const APARTE = new Set(['hidden', 'open', 'type', 'required', 'disabled']); // los maneja la persona o el código después de pintar
+const llave = n => n.nodeType !== 1 ? n.nodeType : [n.tagName, n.dataset.k ?? '', n.id, /^(IFRAME|VIDEO|AUDIO)$/.test(n.tagName) ? n.getAttribute('src') : ''].join('|');
+const esCampo = n => n.matches('input:not([type=file]),textarea,select');
+const valor = n => n.type === 'checkbox' ? n.checked : n.value;
+const inicial = n => n.type === 'checkbox' ? n.defaultChecked : n.tagName === 'SELECT' ? ([...n.options].find(o => o.defaultSelected) || n.options[0])?.value : n.defaultValue;
+function actualizar(a, b) {
+  if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+  if (a.tagName === 'CANVAS' || 'fijo' in a.dataset) return;
+  const campo = esCampo(a), antes = campo && valor(a), limpio = campo && antes === inicial(a);
+  for (const {name} of [...a.attributes]) if (!APARTE.has(name) && !b.hasAttribute(name)) a.removeAttribute(name);
+  for (const {name, value} of b.attributes) if (!APARTE.has(name) && a.getAttribute(name) !== value) a.setAttribute(name, value);
+  actualizarHijos(a, b);
+  if (campo) { const v = limpio ? inicial(a) : antes, k = a.type === 'checkbox' ? 'checked' : 'value'; if (a[k] !== v) a[k] = v; }
+}
+function actualizarHijos(a, b) {
+  const nuevos = [...b.childNodes], claves = nuevos.map(llave);
+  nuevos.forEach((y, i) => {
+    const x = a.childNodes[i];
+    if (!x) return a.append(y);
+    if (llave(x) === claves[i]) return actualizar(x, y);
+    const m = [...a.childNodes].slice(i + 1).find(n => llave(n) === claves[i]);
+    if (claves.includes(llave(x), i + 1)) a.insertBefore(y, x); // apareció algo antes
+    else if (m) { while (a.childNodes[i] !== m) a.childNodes[i].remove(); actualizar(m, y); } // se fue algo antes
+    else x.replaceWith(y);
+  });
+  while (a.childNodes.length > nuevos.length) a.lastChild.remove();
+}
 function pintar() {
   const nav = $('#nav');
-  if (!yo) { nav.hidden = true; document.body.classList.remove("lateral"); return login(); }
+  if (!yo) { vista = null; nav.hidden = true; document.body.classList.remove("lateral"); return login(); }
   const [pag = 'inicio', id] = decodeURIComponent(location.hash.slice(2)).split('/');
   if (pag === 'salir') return salir();
-  $('#app').innerHTML = (P[pag] || P.inicio)(id); // antes del menú: abrir un chat lo marca como leído
+  if (!db.listo) return;
+  const html = (Object.hasOwn(P, pag) ? P[pag] : P.noexiste)(id); // antes del menú: abrir un chat lo marca como leído
+  const nueva = vista !== location.hash, ms = $('#msgs'), abajo = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 80;
+  if (nueva) { $('#app').innerHTML = html; vista = location.hash; scrollTo(0, 0); }
+  else { const t = document.createElement('template'); t.innerHTML = html; actualizarHijos($('#app'), t.content); }
   const leer = db.pedidos.filter(p => sinLeer(p) > 0).length, corr = pendientes().length;
   const cli = yo.rol === 'cliente';
   nav.hidden = false;
@@ -717,8 +809,9 @@ function pintar() {
     <div class="yo"><span class="ini">${esc(yo.nombre.charAt(0).toUpperCase())}</span><div>${esc(yo.nombre)}<small>${ROL[yo.rol]} · ${esc(yo.email)}</small></div></div>`;
   $('#cuenta').innerHTML = ['clave', 'salir'].map(k => `<a href="#/${k}" aria-label="${k === 'clave' ? 'Contraseña' : 'Salir'}" title="${k === 'clave' ? 'Contraseña' : 'Salir'}">${ico(k)}</a>`).join('');
   dibujarMarcas();
-  $('#msgs')?.scrollTo(0, 1e9);
-  if (pag === 'chat') $('#txt')?.focus();
+  buscarChats();
+  if (nueva || abajo) $('#msgs')?.scrollTo(0, 1e9);
+  if (nueva && pag === 'chat') $('#txt')?.focus();
 }
 
 // Marcas: trazos guardados en coordenadas 0..1 para que se vean igual en cualquier pantalla.
@@ -747,20 +840,18 @@ document.addEventListener('pointermove', e => { if (trazo) { trazo.pts.push(punt
 document.addEventListener('pointerup', () => { if (trazo) { trazo = null; pintar(); } });
 addEventListener('resize', () => yo && dibujarMarcas());
 
-// Re-pinta (para mostrar "Enviar guiones") sin sacar al admin del campo donde iba.
-function pintarSinPerderFoco() { if (!document.activeElement?.matches('textarea')) pintar(); }
-
 function login() {
   $('#app').innerHTML = `<h1>Entra a tu <span class="ok">Studio</span></h1>
   <form class="card" data-form="login" style="max-width:420px;margin:0 auto">
     <label for="le">Correo</label><input id="le" type="email" required autocomplete="email">
     <label for="lp">Contraseña</label><input id="lp" type="password" required autocomplete="current-password">${verClave('lp')}
     <p><button style="width:100%">Entrar</button></p>
+    <p><button type="button" class="sec" style="width:100%" data-act="olvide">Olvidé mi contraseña</button></p>
     <p class="meta">¿No tienes cuenta? Escríbenos a crea@hookia.co y te la creamos.</p>
     <p class="meta"><a href="/legal.html#terminos" target="_blank">Términos</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a></p></form>`;
 }
 
-const LEGAL = '2026-12-14'; // súbela al cambiar legal.html y todos vuelven a aceptar
+const LEGAL = '2026-12-22'; // súbela al cambiar legal.html y todos vuelven a aceptar
 function pedirAceptacion() {
   $('#nav').hidden = true;
   $('#app').innerHTML = `<h2>Antes de continuar</h2>
@@ -771,40 +862,68 @@ function pedirAceptacion() {
 }
 
 async function entrarCon(user) {
-  const r = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
-  if (!r.data) { await sb.auth.signOut(); avisar('Tu usuario no tiene perfil todavía. Pídele al admin que lo cree.'); return pintar(); }
+  const r = await sb.rpc('perfiles_visibles', {});
+  if (r.error) return reintentar(r.error); // sin conexión no se cierra la sesión
+  const mio = r.data.find(u => u.id === user.id);
+  if (mio && !mio.activo) { await sb.auth.signOut(); avisar('Tu cuenta está desactivada. Escríbenos a crea@hookia.co'); return pintar(); }
+  if (!mio) { await sb.auth.signOut(); avisar('Tu usuario no tiene perfil todavía. Pídele al admin que lo cree.'); return pintar(); }
   // Si la consulta falla (tabla aún sin crear) no bloquea la entrada.
   const ac = await sb.from('aceptaciones').select('version').eq('usuario_id', user.id).eq('version', LEGAL);
   if (ac.data && !ac.data.length) return pedirAceptacion();
-  yo = r.data;
-  let t;// recarga en vivo cuando alguien cambia algo; no interrumpe si estás escribiendo
+  yo = mio;
+  let t; // recarga en vivo cuando alguien cambia algo
   sb.channel('cambios').on('postgres_changes', {event: '*', schema: 'public'}, e => {
     if (e.table === 'visto' && e.new?.usuario_id === yo.id) return; // mi propio "visto" no necesita recargar todo
-    clearTimeout(t); t = setTimeout(() => { const a = document.activeElement; if (!dibujando && !grab && !(a?.matches('input:not([type=checkbox]),textarea') && a.value)) cargarTodo(); }, 400);
+    clearTimeout(t); t = setTimeout(() => yo && !trazo && cargarTodo(), 400);
   }).subscribe();
-  if (!location.hash) location.hash = '#/inicio';
+  if (recuperando) location.hash = '#/clave'; else if (!location.hash) location.hash = '#/inicio';
   await cargarTodo();
 }
 
-async function salir() { sb.removeAllChannels(); await sb.auth.signOut(); yo = null; db = {pedidos: [], perfiles: {}, visto: {}}; location.hash = ''; pintar(); }
+async function salir() { yo = null; sb.removeAllChannels(); await sb.auth.signOut(); db = {pedidos: [], perfiles: {}, visto: {}}; location.hash = ''; pintar(); }
 
 
 // ---------- acciones ----------
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
+  const seguro = txt => { if (el.dataset.seguro) return true; el.dataset.seguro = 1; el.textContent = txt; return false; };
+  if (a === 'recargar') return location.reload();
+  if (a === 'olvide') {
+    const email = $('#le').value.trim(); if (!email.includes('@')) return avisar('Escribe tu correo arriba y vuelve a tocar el botón');
+    el.disabled = true; const {error} = await sb.functions.invoke('recuperar-clave', {body: {email}}); el.disabled = false;
+    if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
+    return avisar('Si ese correo tiene cuenta, te llegará un enlace en unos minutos. Mira también en spam.');
+  }
+  if (a === 'cancelar') {
+    const p = pedido(el.dataset.id); if (!seguro('Toca otra vez para confirmar')) return;
+    if (ok(await sb.from('pedidos').update({cancelado: p.cancelado ? null : new Date().toISOString()}).eq('id', p.id))) {
+      if (ok(await sb.from('mensajes').insert({pedido_id: p.id, txt: p.cancelado ? 'El pedido se reactivó.' : 'El pedido se canceló.'}))) avisarChat(p.id);
+      cargarTodo(); }
+    return;
+  }
+  if (a === 'activo') {
+    const u = db.perfiles[el.dataset.id]; if (u.activo && !seguro('Toca otra vez para desactivar')) return;
+    if (ok(await sb.from('perfiles').update({activo: !u.activo}).eq('id', u.id))) { avisar(u.activo ? 'Cuenta desactivada: ya no puede ver ni hacer nada' : 'Cuenta activada'); cargarTodo(); }
+    return;
+  }
+  if (a === 'pagar-editor') {
+    if (!seguro('Toca otra vez para registrar el pago')) return;
+    if (ok(await sb.rpc('pagar_editor', {p_editor: el.dataset.id}))) { avisar('Pago registrado'); cargarTodo(); }
+    return;
+  }
   if (a === 'copiar') return navigator.clipboard.writeText(el.dataset.txt).then(() => { el.textContent = 'Copiado'; });
   if (a === 'imprimir') { const t = document.title; document.title = el.dataset.nombre; print(); document.title = t; return; }
   if (a === 'eliminar') {
-    if (!el.dataset.seguro) { el.dataset.seguro = 1; el.textContent = 'Toca otra vez para eliminar'; return; }
+    if (!seguro('Toca otra vez para eliminar')) return;
     if (ok(await sb.from(el.dataset.tabla).delete().eq('id', +el.dataset.id))) { avisar('Eliminado'); await cargarTodo(); }
     return;
   }
   if (a === 'enviar-guiones') {
     const p = pedido(el.dataset.id), ids = porEnviar(p).map(v => v.id);
     if (ok(await sb.from('videos').update({guion_estado: 'por revisar'}).in('id', ids))) {
-      await sb.from('mensajes').insert({pedido_id: p.id, txt: `Te enviamos ${ids.length} guion(es) para que los revises en "Revisar guiones".`});
-      avisar('Guiones enviados al cliente'); cargarTodo();
+      if (ok(await sb.from('mensajes').insert({pedido_id: p.id, txt: `Te enviamos ${ids.length} guion(es) para que los revises en "Revisar guiones".`}))) { avisarChat(p.id); avisar('Guiones enviados al cliente'); }
+      cargarTodo();
     }
     return;
   }
@@ -822,8 +941,11 @@ document.addEventListener('click', async e => {
   if (a === 'subir') {
     const links = [...document.querySelectorAll(`[data-url][data-v="${v.id}"]`)].map(i => i.value.trim());
     if (!links.every(u => /^https?:\/\//.test(u))) return avisar(`Pega los ${HOOKS} links (uno por gancho); cada uno debe empezar con http`);
+    if (!links.every(u => preview(u, ''))) return avisar('Cada link debe abrir un solo video de Drive (drive.google.com/file/…) o un .mp4');
+    if (previa[v.id]?.join() !== links.join()) { previa[v.id] = links; return pintar(); } // primero se miran las 3 versiones
     const nota = $(`[data-nota][data-v="${v.id}"]`).value.trim();
     r = await sb.rpc('entregar_video', {p_video: v.id, p_ganchos: links, p_nota: nota});
+    if (!r.error) delete previa[v.id];
     if (!r.error) sb.functions.invoke('avisar-entrega', {body: {video: v.id}}); // correo al cliente; si falla, el video igual queda entregado
   }
   if (a === 'aprobar-guion') r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: true});
@@ -831,7 +953,12 @@ document.addEventListener('click', async e => {
     const txt = $(`[data-cguion][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué cambiarías del guion');
     r = await sb.rpc('revisar_guion', {p_video: v.id, p_aprobar: false, p_txt: txt});
   }
-  if (a === 'aprobar') r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true, p_estrellas: +$(`[data-estrellas][data-v="${v.id}"]`).value});
+  if (a === 'aprobar') {
+    const n = +$(`[data-estrellas][data-v="${v.id}"]`).value || null;
+    if (!n && yo.rol === 'cliente') return avisar('Elige cuántas estrellas le das al video');
+    if (!seguro('Toca otra vez: no se puede deshacer')) return;
+    r = await sb.rpc('revisar_video', {p_video: v.id, p_aprobar: true, p_estrellas: n});
+  }
   if (a === 'corregir') {
     const txt = $(`[data-corr][data-v="${v.id}"]`).value.trim(); if (!txt) return avisar('Escribe qué hay que corregir');
     const seg = $(`[data-seg][data-v="${v.id}"]`)?.value.trim().slice(0, 10) || '';
@@ -841,7 +968,8 @@ document.addEventListener('click', async e => {
     if (!r.error) { delete borrador[v.id]; dibujando = null; }
   }
   if (r && ok(r)) {
-    const p = db.pedidos.find(x => x.videos.includes(v));
+    const p = pedido(v.pedido_id);
+    if (a !== 'subir') avisarChat(v.pedido_id);
     if (a === 'aprobar' && p && p.videos.every(x => x.id === v.id || x.estado === 'aprobado')) sb.functions.invoke('limpiar-pedido', {body: {pedido: p.id}});
     cargarTodo();
   }
@@ -853,6 +981,14 @@ document.addEventListener('change', async e => {
   if (el.dataset.filtro) { filtro[el.dataset.filtro] = el.value; return pintar(); }
   if (el.dataset.ver) return el.dataset.ver.split(' ').forEach(id => { $('#' + id).type = el.checked ? 'text' : 'password'; });
   if (el.dataset.planDe) { if (ok(await sb.from('perfiles').update({plan: el.value || null}).eq('id', el.dataset.planDe))) { avisar('Plan guardado'); cargarTodo(); } return; }
+  if ('formato' in el.dataset) { if (ok(await sb.rpc('elegir_formato', {p_video: +el.dataset.v, p_formato: el.value}))) avisar('Formato guardado'); return cargarTodo(); }
+  if (el.dataset.nombreDe) { if (!el.value.trim()) return avisar('El nombre no puede quedar vacío'); if (ok(await sb.from('perfiles').update({nombre: el.value.trim()}).eq('id', el.dataset.nombreDe))) { avisar('Nombre guardado'); cargarTodo(); } return; }
+  if (el.dataset.correoDe) {
+    if (!el.checkValidity() || !el.value.trim()) return avisar('Escribe un correo válido');
+    const {error} = await sb.functions.invoke('crear-usuario', {body: {accion: 'correo', id: el.dataset.correoDe, email: el.value.trim()}});
+    if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
+    avisar('Correo guardado: con ese entra desde ahora'); return cargarTodo();
+  }
   if (el.id === 'cli' && db.perfiles[el.value]?.plan) $('#plan').value = db.perfiles[el.value].plan;
   if (['cli', 'plan'].includes(el.id) && $('#custom')) { const on = $('#plan').value === 'Personalizado'; $('#custom').hidden = !on; ['#cv', '#cp'].forEach(s => { $(s).required = on; }); return; }
   if (el.id === 'relleno' || el.id === 'briefdoc') { $('#brief').required = !$('#relleno')?.checked && !$('#briefdoc').files.length; if (el.id === 'relleno') return; }
@@ -860,12 +996,18 @@ document.addEventListener('change', async e => {
   if (!c) return;
   if (['dialogo', 'visual', 'tipo', 'producto_id', 'avatar_id'].includes(c)) {
     const val = c.endsWith('_id') ? (el.value ? +el.value : null) : el.value;
-    vid(el.dataset.v)[c] = val;
-    if (ok(await sb.from('videos').update({[c]: val}).eq('id', +el.dataset.v))) pintarSinPerderFoco();
+    if (ok(await sb.from('videos').update({[c]: val}).eq('id', +el.dataset.v))) await cargarTodo();
     return;
   }
-  const r = await sb.from('pedidos').update({[c]: el.type === 'checkbox' ? el.checked : (el.value || null)}).eq('id', +el.dataset.id);
-  if (ok(r)) cargarTodo();
+  const p = pedido(el.dataset.id), txt = el.value.trim();
+  if (['producto', 'brief'].includes(c) && !txt) return avisar('Este campo no puede quedar vacío');
+  if (c === 'link_pago' && txt && !esLink(txt)) return avisar('El link de pago debe empezar con https://');
+  if (el.type === 'number' && !(txt && Number.isInteger(+txt) && +txt >= 0)) return avisar('Escribe un número entero en dólares');
+  const val = el.type === 'checkbox' ? el.checked : el.type === 'number' ? +txt : ['editor_id', 'entrega', 'pago_fecha'].includes(c) ? txt || null : txt;
+  const cambio = {[c]: val}; if (c === 'pago') cambio.pago_fecha = val ? p.pago_fecha || hoyTxt() : null;
+  if (!ok(await sb.from('pedidos').update(cambio).eq('id', p.id))) return;
+  if (c === 'editor_id' && val && ok(await sb.from('mensajes').insert({pedido_id: p.id, txt: `${nombre(val)} es quien edita este pedido.`}))) avisarChat(p.id);
+  avisar('Guardado'); cargarTodo();
 });
 
 document.addEventListener('submit', async e => {
@@ -875,7 +1017,7 @@ document.addEventListener('submit', async e => {
   try {
     if (f === 'login') {
       const r = await sb.auth.signInWithPassword({email: $('#le').value.trim(), password: $('#lp').value});
-      if (r.error) return avisar('Correo o contraseña incorrectos');
+      if (r.error) return avisar(sinRed(r.error) ? traducir(r.error) : r.error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'Correo o contraseña incorrectos');
       return await entrarCon(r.data.user);
     }
     if (f === 'aceptar') {
@@ -884,29 +1026,32 @@ document.addEventListener('submit', async e => {
     }
     if (f === 'clave') {
       if ($('#c1').value !== $('#c2').value) return avisar('Las contraseñas no coinciden');
-      if (ok(await sb.auth.updateUser({password: $('#c1').value}))) { avisar('Contraseña cambiada'); location.hash = '#/inicio'; }
+      if (!recuperando) { const c = await sb.auth.signInWithPassword({email: yo.email, password: $('#c0').value}); if (c.error) return avisar(sinRed(c.error) ? traducir(c.error) : 'La contraseña actual no es correcta'); }
+      if (ok(await sb.auth.updateUser({password: $('#c1').value}))) { recuperando = false; avisar('Contraseña guardada'); location.hash = '#/inicio'; }
       return;
     }
     if (f === 'chat') {
       const t = $('#txt').value.trim(); if (!t) return;
-      if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) { sb.functions.invoke('avisar-mensaje', {body: {pedido: +e.target.dataset.id}}); await cargarTodo(); }
+      if (ok(await sb.from('mensajes').insert({pedido_id: +e.target.dataset.id, txt: t}))) { $('#txt').value = ''; avisarChat(e.target.dataset.id); await cargarTodo(); $('#msgs')?.scrollTo(0, 1e9); }
     }
     if (f === 'nueva') {
       const doc = $('#briefdoc').files[0];
       const brief = $('#relleno')?.checked ? `[Lo rellena Hook.ia] ${$('#brief').value.trim() || 'El cliente pidió que el equipo rellene el brief con su marca y su chat.'}` : $('#brief').value.trim() || `Brief en el documento adjunto: ${doc?.name}`;
       const r = await sb.rpc('crear_pedido', {p_plan: $('#plan').value, p_producto: $('#producto').value, p_formato: $('#formato').value, p_brief: brief, p_cliente: $('#cli')?.value || null,
         ...($('#plan').value === 'Personalizado' ? {p_videos: +$('#cv').value, p_precio: +$('#cp').value, p_entrega: $('#cf').value || null} : {})});
-      if (ok(r)) { if (doc) await enviarAdjunto(r.data, doc, doc.name.split('.').pop().toLowerCase(), `Brief: ${doc.name}`.slice(0, 200)); location.hash = '#/orden/' + r.data; await cargarTodo(); }
+      if (ok(r)) { avisarChat(r.data); if (doc) await enviarAdjunto(r.data, doc, doc.name.split('.').pop().toLowerCase(), `Brief: ${doc.name}`.slice(0, 200)); location.hash = '#/orden/' + r.data; await cargarTodo(); }
     }
     if (f in CAMPOS) {
       const fila = {...Object.fromEntries(new FormData(e.target)), cliente_id: e.target.dataset.cliente}, id = e.target.dataset.id;
+      if (f === 'marcas') fila.relleno = fila.relleno === 'true'; // al guardar los datos completos se apaga el aviso de "estamos rellenando"
       const r = f === 'marcas' ? await sb.from(f).upsert(fila) : id ? await sb.from(f).update(fila).eq('id', +id) : await sb.from(f).insert(fila);
-      if (ok(r)) { avisar('Guardado'); await cargarTodo(); }
+      if (ok(r)) { avisar('Guardado'); e.target.reset(); await cargarTodo(); }
     }
     if (f === 'usuario') {
-      const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), password: $('#up').value, rol: $('#ur').value}});
-      if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || error.message); }
-      avisar(data?.correo ? 'Usuario creado. Le llegó un correo con sus datos de acceso.' : 'Usuario creado, pero no se pudo enviar el correo: pásale su correo y contraseña a mano.');
+      const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), rol: $('#ur').value}});
+      if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
+      e.target.reset(); enlaceNuevo = data?.enlace || '';
+      avisar(data?.correo ? 'Usuario creado. Le llegó un correo para crear su contraseña.' : 'Usuario creado, pero no se pudo enviar el correo.');
       await cargarTodo();
     }
   } finally { btn.disabled = false; }
@@ -919,8 +1064,15 @@ $('#instalar').onclick = () => { aviso?.prompt(); $('#instalar').style.display =
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 (async () => {
-  if (!window.HOOKIA?.url || !window.supabase) { $('#app').innerHTML = '<div class="card">Falta conectar la base de datos: completa <b>config.js</b> con la URL y la clave pública de Supabase.</div>'; return; }
+  if (!window.HOOKIA?.url || !window.supabase) { $('#app').innerHTML = '<div class="card"><h3>No pudimos cargar Studio</h3><p class="meta">Revisa tu internet y recarga la página. Si sigue igual, escríbenos a crea@hookia.co</p><button data-act="recargar">Recargar</button></div>'; return; }
   sb = supabase.createClient(HOOKIA.url, HOOKIA.anonKey);
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && yo) { yo = null; db = {pedidos: [], perfiles: {}, visto: {}}; pintar(); avisar('Tu sesión terminó. Vuelve a entrar.'); } });
+  const enlace = new URLSearchParams(location.search).get('recuperar');
+  if (enlace) {
+    const r = await sb.auth.verifyOtp({type: 'recovery', token_hash: enlace});
+    history.replaceState(null, '', location.pathname);
+    if (r.error) avisar(sinRed(r.error) ? traducir(r.error) : 'Ese enlace ya se usó o venció. Pide otro con "Olvidé mi contraseña".'); else recuperando = true;
+  }
   const {data: {session}} = await sb.auth.getSession();
   if (session) await entrarCon(session.user); else pintar();
 })();
