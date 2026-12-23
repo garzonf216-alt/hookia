@@ -709,7 +709,7 @@ P.usuarios = () => {
   <form class="card" data-form="usuario"><div class="cab">Crear usuario</div>
     <div class="dos"><div><label for="un">Nombre o marca</label><input id="un" required></div><div><label for="ue">Correo</label><input id="ue" type="email" required autocomplete="off"></div>
     <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
-    <p class="meta">Le llega un correo con un enlace para crear su contraseña.</p>
+    <p class="meta">Al cliente le llega un correo con su contraseña; a editores y admins, un enlace para crearla.</p>
     <p><button>Crear usuario</button></p></form>
   ${enlaceNuevo ? `<div class="card aviso"><b>No se pudo enviar el correo</b><p class="meta">Pásale este enlace a la persona; sirve una vez y vence pronto.</p><button class="sec" data-act="copiar" data-txt="${esc(enlaceNuevo)}">Copiar enlace</button></div>` : ''}
   <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Plan contratado</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th><th>Acceso</th></tr>${users.map(u => {
@@ -1051,7 +1051,7 @@ document.addEventListener('submit', async e => {
       const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), rol: $('#ur').value}});
       if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
       e.target.reset(); enlaceNuevo = data?.enlace || '';
-      avisar(data?.correo ? 'Usuario creado. Le llegó un correo para crear su contraseña.' : 'Usuario creado, pero no se pudo enviar el correo.');
+      avisar(data?.correo ? 'Usuario creado. Le llegó un correo con su acceso.' : 'Usuario creado, pero no se pudo enviar el correo.');
       await cargarTodo();
     }
   } finally { btn.disabled = false; }
