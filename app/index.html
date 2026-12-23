@@ -708,8 +708,9 @@ P.usuarios = () => {
   <div class="kpis"><div class="card"><span class="cab">Cobrado</span><b class="ok">$${suma(p => p.pago) - reembolsos}</b>${reembolsos ? `<span class="meta">Menos $${reembolsos} reembolsados</span>` : ''}</div><div class="card"><span class="cab">Por cobrar</span><b class="hoy">$${suma(p => !p.pago && !p.cancelado)}</b></div><div class="card"><span class="cab">Usuarios</span><b>${users.length}</b></div></div>
   <form class="card" data-form="usuario"><div class="cab">Crear usuario</div>
     <div class="dos"><div><label for="un">Nombre o marca</label><input id="un" required></div><div><label for="ue">Correo</label><input id="ue" type="email" required autocomplete="off"></div>
-    <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div></div>
-    <p class="meta">Al cliente le llega un correo con su contraseña; a editores y admins, un enlace para crearla.</p>
+    <div><label for="ur">Rol</label><select id="ur"><option value="cliente">Cliente</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
+    <div><label for="up">Plan que pagó el cliente</label><select id="up" required><option value="">Elige el plan…</option>${Object.entries(PLANES).map(([k, v]) => `<option value="${k}">${k} · ${v.videos} video(s) · $${v.precio} USD</option>`).join('')}</select></div></div>
+    <p class="meta">Su primer pedido con ese plan sale ya pagado. Al cliente le llega un correo con su contraseña; a editores y admins, un enlace para crearla.</p>
     <p><button>Crear usuario</button></p></form>
   ${enlaceNuevo ? `<div class="card aviso"><b>No se pudo enviar el correo</b><p class="meta">Pásale este enlace a la persona; sirve una vez y vence pronto.</p><button class="sec" data-act="copiar" data-txt="${esc(enlaceNuevo)}">Copiar enlace</button></div>` : ''}
   <div class="card" style="overflow-x:auto"><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Plan contratado</th><th>Órdenes activas</th><th>Videos entregados</th><th>Estrellas</th><th>Acceso</th></tr>${users.map(u => {
@@ -989,6 +990,7 @@ document.addEventListener('change', async e => {
     if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
     avisar('Correo guardado: con ese entra desde ahora'); return cargarTodo();
   }
+  if (el.id === 'ur') { const c = el.value === 'cliente'; $('#up').disabled = !c; if (!c) $('#up').value = ''; }
   if (el.id === 'cli' && db.perfiles[el.value]?.plan) $('#plan').value = db.perfiles[el.value].plan;
   if (['cli', 'plan'].includes(el.id) && $('#custom')) { const on = $('#plan').value === 'Personalizado'; $('#custom').hidden = !on; ['#cv', '#cp'].forEach(s => { $(s).required = on; }); return; }
   if (el.id === 'relleno' || el.id === 'briefdoc') { $('#brief').required = !$('#relleno')?.checked && !$('#briefdoc').files.length; if (el.id === 'relleno') return; }
@@ -1048,9 +1050,9 @@ document.addEventListener('submit', async e => {
       if (ok(r)) { avisar('Guardado'); e.target.reset(); await cargarTodo(); }
     }
     if (f === 'usuario') {
-      const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), rol: $('#ur').value}});
+      const {data, error} = await sb.functions.invoke('crear-usuario', {body: {nombre: $('#un').value, email: $('#ue').value.trim(), rol: $('#ur').value, plan: $('#up').value || null}});
       if (error) { const m = await error.context?.json?.().catch(() => null); return avisar(m?.error || traducir(error)); }
-      e.target.reset(); enlaceNuevo = data?.enlace || '';
+      e.target.reset(); $('#up').disabled = false; enlaceNuevo = data?.enlace || '';
       avisar(data?.correo ? 'Usuario creado. Le llegó un correo con su acceso.' : 'Usuario creado, pero no se pudo enviar el correo.');
       await cargarTodo();
     }
