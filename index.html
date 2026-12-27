@@ -350,7 +350,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
  <div class="wrap">
   <div class="rv" style="text-align:center">
    <h2>Empieza pequeño.<br>Escala cuando <span class="hl">funcione</span>.</h2>
-   <p class="countdown promo" role="timer">Oferta de fin de año: −15% en Starter y Growth · termina en <b id="cd">--</b></p>
+   <p class="countdown promo" role="timer">Oferta de lanzamiento: −15% en Starter y Growth · termina en <b id="cd">--</b></p>
   </div>
   <div class="plans">
    <div class="plan rv">
@@ -360,7 +360,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <a class="btn ghost wa" href="#" data-msg="Hola Hook.ia, quiero el video de prueba de $49">Pedir prueba</a>
    </div>
    <div class="plan rv">
-    <span class="badge alt promo">−15% hasta el 1 de enero</span>
+    <span class="badge alt promo">−15% hasta el 31 de enero</span>
     <h3>Starter</h3><p class="desc">Para empezar a pautar con varios anuncios.</p>
     <div class="price"><span class="promo"><s>$189</s>$159</span><span class="nopromo">$189</span> <small>USD</small></div>
     <ul><li>5 videos × 3 ganchos = <b style="color:#fff">15 anuncios</b></li><li>Análisis de tu competencia</li><li>Guion, voz, subtítulos y música</li><li>Vertical u horizontal, a elección por video</li><li>Entrega en 72 h</li><li>3 rondas de cambios</li></ul>
@@ -481,8 +481,8 @@ document.querySelectorAll("a.wa").forEach(a => {
   const plan = (/prueba|starter|growth|personalizado/i.exec(a.dataset.msg) || ["general"])[0].toLowerCase();
   a.addEventListener("click", () => { if (elegido() === "si") gtag("event", "whatsapp_" + plan); });
 });
-// Oferta de fin de año: cuenta regresiva; al vencer vuelven los precios normales.
-const FIN = new Date("2027-01-01T00:00:00-05:00");
+// Oferta de lanzamiento: cuenta regresiva; al vencer vuelven los precios normales.
+const FIN = new Date("2027-02-01T00:00:00-05:00");
 (function tick(){
   const ms = FIN - Date.now();
   if (ms <= 0) return document.getElementById("precios").classList.add("promo-end");

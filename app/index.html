@@ -218,7 +218,7 @@ nav .yo div{min-width:0}nav .yo small{display:block;color:var(--gray);overflow:h
 <script src="catalogo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
-const OFERTA = Date.now() < Date.parse('2027-01-01T00:00:00-05:00'); // misma oferta que hookia.co; el precio que vale lo pone precio_plan() en la base
+const OFERTA = Date.now() < Date.parse('2027-02-01T00:00:00-05:00'); // misma oferta que hookia.co; el precio que vale lo pone precio_plan() en la base
 const PLANES = {Prueba:{videos:1,precio:49},Starter:{videos:5,precio:OFERTA?159:189},Growth:{videos:10,precio:OFERTA?279:329},Mensual:{videos:20,precio:600}};
 const HOOKS = 3, rondas = p => p.plan === 'Prueba' ? 2 : 3;
 // Cada video se entrega en HOOKS versiones (una por gancho); `url` guarda la 1ª por compatibilidad.
