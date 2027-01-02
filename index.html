@@ -292,8 +292,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
   </div>
   <div class="stage rv" id="redes" role="group" aria-label="Videos publicados en nuestras redes">
    <div class="phone p1"><div class="scr"><div class="notch"></div><video src="/redes/sin-camara.mp4" poster="/redes/sin-camara.jpg" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><div class="prog"><i></i></div></div></div>
-   <div class="phone p2"><div class="scr"><div class="notch"></div><video src="/redes/cafe.mp4" poster="/redes/cafe.jpg" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="prog"><i></i></div></div></div>
-   <div class="phone p3"><div class="scr"><div class="notch"></div><video src="/redes/zombis.mp4" poster="/redes/zombis.jpg" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><div class="prog"><i></i></div></div></div>
+   <div class="phone p2"><div class="scr"><div class="notch"></div><video src="/redes/fachada.mp4" poster="/redes/fachada.jpg" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="prog"><i></i></div></div></div>
+   <div class="phone p3"><div class="scr"><div class="notch"></div><video src="/redes/cafe.mp4" poster="/redes/cafe.jpg" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><div class="prog"><i></i></div></div></div>
    <div class="controles"><button class="ant" type="button" aria-label="Video anterior"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><button class="pausa" type="button" aria-label="Pausar videos"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><button class="sonido" type="button" aria-label="Ver completo con sonido"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg></button><button class="ampliar" type="button" aria-label="Ver en grande"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button class="sig" type="button" aria-label="Video siguiente"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button></div>
    <div class="chip c1"><span class="ic">3×</span><span><b>3 ganchos</b>por cada video</span></div>
    <div class="chip c2"><span class="ic">72h</span><span><b>Listo para pautar</b>en 3 días o menos</span></div>
@@ -498,7 +498,7 @@ const FIN = new Date("2027-02-01T00:00:00-05:00");
 })();
 // Celulares de la portada: el más nuevo va primero. Cada nombre es NOMBRE.mp4 (8 s), NOMBRE.jpg y NOMBRE-completo.mp4 en /redes/.
 // Solos muestran los clips de 8 s sin sonido; al tocarlos pasan al video completo con sonido, dentro del mismo celular.
-const REDES = ["cafe", "zombis", "fiesta", "sin-camara"];
+const REDES = ["fachada", "cafe", "zombis", "fiesta", "sin-camara"];
 {
   const stage = document.getElementById("redes"), q = c => stage.querySelector(c);
   const en = c => q(".phone." + c), video = c => en(c).querySelector("video");
